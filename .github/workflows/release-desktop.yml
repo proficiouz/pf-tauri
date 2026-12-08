@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false # release upload uses GITHUB_TOKEN via env, not git credentials
 
       - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # Pinned: lockfile is generated with this Node/npm pair (24.13.0/npm 11.6.2).
           # Floating `24` pulls newer npm (v12) which resolves optional deps
