@@ -1,0 +1,1646 @@
+@import "tailwindcss";
+
+/*
+ * PROFICIO desktop — frontend (proficio/frontend/src/app/globals.css) bilan
+ * bir xil dizayn tokenlari. Frontend — yagona manba, bu fayl faqat aks ettiradi.
+ * Primary #89F336, highlight #FFED29, warmth #FF991C, dark olive surfaces.
+ */
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-bg: var(--bg);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-subtle-fg: var(--brand-subtle-fg);
+
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-subtle: var(--accent-subtle);
+
+  --color-orange: var(--orange);
+  --color-orange-fg: var(--orange-fg);
+  --color-orange-subtle: var(--orange-subtle);
+
+  --color-highlight: var(--highlight);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  --radius-control: 12px;
+  --radius-card: 18px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+:root {
+  color-scheme: dark;
+
+  --bg: #0b0d08;
+  --bg-subtle: #11140c;
+  --surface: #171a10;
+  --surface-hover: #202418;
+
+  --fg: #fffdf0;
+  --fg-muted: #b8b9aa;
+  --fg-subtle: #7f8272;
+
+  --border: #303321;
+  --border-strong: #4b5030;
+
+  --brand: #89f336;
+  --brand-hover: #9dff52;
+  --brand-fg: #101704;
+  --brand-subtle: #213416;
+  --brand-subtle-fg: #b9ff83;
+
+  --accent: #ffed29;
+  --accent-fg: #211d00;
+  --accent-subtle: #3a3510;
+
+  --orange: #ff991c;
+  --orange-fg: #251100;
+  --orange-subtle: #3c260d;
+
+  --highlight: #ffed29;
+
+  --success: #89f336;
+  --success-bg: #14532d;
+  --success-border: #166534;
+
+  --danger: #f87171;
+  --danger-bg: #601b1b;
+  --danger-border: #991b1b;
+
+  --warning: #ff991c;
+  --warning-bg: #5c2c07;
+  --warning-border: #92400e;
+
+  --info: #38bdf8;
+  --info-bg: #0c4a6e;
+  --info-border: #075985;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(circle at 8% -10%, rgba(137, 243, 54, 0.08), transparent 28rem),
+    radial-gradient(circle at 92% 10%, rgba(255, 153, 28, 0.07), transparent 26rem),
+    var(--bg);
+  color: var(--fg);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Frontend bilan bir xil grid + dotted backdrop */
+.app-bg {
+  background:
+    radial-gradient(circle at 8% -10%, rgba(137, 243, 54, 0.08), transparent 28rem),
+    radial-gradient(circle at 92% 10%, rgba(255, 153, 28, 0.07), transparent 26rem),
+    var(--bg);
+}
+
+.app-grid::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 30%, transparent 75%);
+}
+
+/* Frontend Card: rounded 18px, border-border, bg-surface */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+/* Frontend primary: bg-brand text-brand-fg hover:bg-brand-hover */
+.btn-brand {
+  background: var(--brand);
+  color: var(--brand-fg);
+  border-radius: var(--radius-control);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px -8px rgba(137, 243, 54, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-brand:hover {
+  background: var(--brand-hover);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 34px -10px rgba(137, 243, 54, 0.55);
+}
+
+.btn-brand:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+/* Frontend ghost: text-fg-muted hover:bg-surface-hover */
+.btn-ghost {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg-muted);
+  border-radius: var(--radius-control);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-ghost:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+
+/* Frontend Input: bg-surface border-border text-fg, focus brand ring */
+.field {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--fg);
+}
+
+.field::placeholder {
+  color: var(--fg-subtle);
+}
+
+.field:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px rgba(137, 243, 54, 0.2);
+}
+
+/* Frontend text gradient: brand -> accent -> orange */
+.text-gradient-brand {
+  background-image: linear-gradient(110deg, var(--brand), var(--accent) 52%, var(--orange));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.bg-dots {
+  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.ring-gradient {
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(120deg, var(--brand), var(--accent), var(--orange)) border-box;
+  border: 1.5px solid transparent;
+}
+
+.lift {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 34px -12px rgba(0, 0, 0, 0.7);
+}
+
+.shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.shine::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  transform: translateX(-160%) skewX(-16deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+.shine:hover::before {
+  animation: pf-shine 0.85s ease-out;
+}
+@keyframes pf-shine {
+  100% { transform: translateX(230%) skewX(-16deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Entrance motion for lists and route content */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-rise {
+  animation: rise 0.35s ease-out both;
+}
+
+/* Quick fade/slide for login view switching (OAuth ↔ manual) */
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-view {
+  animation: view-in 0.2s ease-out both;
+}
+
+/* Brand details — frontend selection + scrollbar */
+::selection {
+  background-color: var(--brand-subtle);
+  color: var(--brand-subtle-fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+/* Native audio fits the dark theme */
+audio {
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+/* Exam workspace range sliders (seek + volume) */
+.exam-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+  cursor: pointer;
+}
+
+.exam-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--brand);
+  border: 2px solid var(--brand-fg);
+  box-shadow: 0 0 10px rgba(137, 243, 54, 0.5);
+}
+
+.exam-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--brand);
+  border: 2px solid var(--brand-fg);
+  box-shadow: 0 0 10px rgba(137, 243, 54, 0.5);
+}
+
+.exam-range::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--border);
+}
+
+.exam-range:focus-visible {
+  box-shadow: 0 0 0 3px rgba(137, 243, 54, 0.25);
+}
+
+/* Long-answer textareas share the field look */
+textarea.field {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+/* Gapped rich documents (IELTS notes/table/summary completion).
+   The renderer only ever creates these tags — styling stays in one place. */
+.gapped-content p {
+  margin: 8px 0;
+}
+.gapped-content h3,
+.gapped-content h4 {
+  margin: 12px 0 8px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.gapped-content h3 {
+  font-size: 16px;
+  text-align: center;
+}
+.gapped-content ul,
+.gapped-content ol {
+  margin: 8px 0;
+  padding-left: 24px;
+}
+.gapped-content ul {
+  list-style: disc;
+}
+.gapped-content ol {
+  list-style: decimal;
+}
+.gapped-content li {
+  margin: 6px 0;
+}
+.gapped-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+}
+.gapped-content th,
+.gapped-content td {
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+.gapped-content th {
+  background: var(--bg-subtle);
+}
+.gapped-content strong {
+  color: var(--fg);
+}
+
+/* ============================================================
+   IELTS exam shell — serious, high-contrast, no effects.
+   Light paper theme by default; dark via data-exam-theme="dark".
+   Scoped to .exam-shell so the dashboard keeps its own theme.
+   ============================================================ */
+
+.exam-shell {
+  --ex-bg: #f4f4f1;
+  --ex-pane: #ffffff;
+  --ex-pane-2: #fafaf8;
+  --ex-ink: #111111;
+  --ex-muted: #5c5c5c;
+  --ex-line: #d8d8d3;
+  --ex-accent: #1b7a3d;
+  --ex-accent-ink: #ffffff;
+  --ex-flag: #b35400;
+  --ex-danger: #b3261e;
+  --ex-field: #ffffff;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  background: var(--ex-bg);
+  color: var(--ex-ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.exam-shell[data-exam-theme="dark"] {
+  --ex-bg: #0b0d08;
+  --ex-pane: #14170f;
+  --ex-pane-2: #1a1e13;
+  --ex-ink: #f2f2ec;
+  --ex-muted: #a3a396;
+  --ex-line: #303321;
+  --ex-accent: #89f336;
+  --ex-accent-ink: #101704;
+  --ex-flag: #ffb340;
+  --ex-danger: #f87171;
+  --ex-field: #0e110a;
+}
+
+/* ---- top bar ---- */
+.exam-topbar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--ex-line);
+  background: var(--ex-pane);
+  padding: 8px 16px;
+}
+.exam-topbar-id {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.exam-topbar-name {
+  font-size: 13px;
+  font-weight: 700;
+}
+.exam-topbar-section {
+  font-size: 11px;
+  color: var(--ex-muted);
+}
+.exam-topbar-mid {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: 10px;
+}
+.exam-timer {
+  font-family: ui-monospace, monospace;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.exam-timer-urgent {
+  color: var(--ex-danger);
+}
+.exam-savestate {
+  font-size: 11px;
+  font-weight: 600;
+}
+.exam-savestate-saved {
+  color: var(--ex-accent);
+}
+.exam-savestate-saving {
+  color: var(--ex-muted);
+}
+.exam-savestate-offline {
+  color: var(--ex-danger);
+}
+.exam-topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.exam-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ex-muted);
+}
+.exam-aa {
+  font-size: 13px;
+  font-weight: 800;
+}
+.exam-range-sm {
+  width: 72px;
+  accent-color: var(--ex-accent);
+}
+.exam-btn-ghost {
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ex-ink);
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.exam-btn-ghost:disabled {
+  opacity: 0.4;
+}
+.exam-btn-xs {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+.exam-btn-primary {
+  border: 1px solid var(--ex-accent);
+  border-radius: 8px;
+  background: var(--ex-accent);
+  color: var(--ex-accent-ink);
+  padding: 6px 18px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.exam-btn-primary:disabled {
+  opacity: 0.5;
+}
+.exam-timeup {
+  flex-shrink: 0;
+  background: var(--ex-danger);
+  color: #fff;
+  padding: 6px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ---- body / panes ---- */
+.exam-body {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.exam-split {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+}
+.exam-pane {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+  background: var(--ex-pane);
+}
+.exam-pane-left {
+  border-right: 1px solid var(--ex-line);
+}
+.exam-pane-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--ex-line);
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ex-muted);
+}
+.exam-pane-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+.exam-divider {
+  cursor: col-resize;
+  background: var(--ex-line);
+}
+.exam-single {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+.exam-empty {
+  padding: 32px;
+  text-align: center;
+  color: var(--ex-muted);
+}
+.exam-error {
+  flex-shrink: 0;
+  border-top: 1px solid var(--ex-danger);
+  background: var(--ex-pane);
+  color: var(--ex-danger);
+  padding: 8px 16px;
+  font-size: 12px;
+}
+
+/* ---- passage ---- */
+.exam-passage {
+  line-height: 1.75;
+}
+.exam-para {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.exam-para-letter {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: 3px;
+  border: 1px solid var(--ex-line);
+  border-radius: 6px;
+  background: var(--ex-pane-2);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 20px;
+}
+.exam-para p {
+  margin: 0;
+}
+.exam-mark {
+  border-radius: 3px;
+  background: #ffe45e;
+  color: #111;
+  padding: 0 2px;
+}
+.exam-shell[data-exam-theme="dark"] .exam-mark {
+  background: rgba(137, 243, 54, 0.35);
+  color: #fff;
+}
+.exam-selmenu {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  gap: 4px;
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  background: var(--ex-pane);
+  padding: 4px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.exam-selbtn {
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.exam-selbtn:hover {
+  background: var(--ex-pane-2);
+}
+.exam-passagewrap {
+  position: relative;
+}
+.exam-notebox {
+  margin-top: 12px;
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  background: var(--ex-pane-2);
+  padding: 10px;
+}
+.exam-notehead {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ex-muted);
+}
+.exam-notearea {
+  width: 100%;
+  border: 1px solid var(--ex-line);
+  border-radius: 6px;
+  background: var(--ex-field);
+  color: var(--ex-ink);
+  padding: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---- question groups ---- */
+.exam-group {
+  margin-bottom: 20px;
+}
+.exam-group-head {
+  margin-bottom: 10px;
+  border-left: 3px solid var(--ex-accent);
+  padding-left: 10px;
+}
+.exam-group-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.exam-group-instr {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ex-muted);
+  white-space: pre-wrap;
+}
+.exam-qlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.exam-q {
+  margin-bottom: 12px;
+  border: 1px solid var(--ex-line);
+  border-radius: 10px;
+  background: var(--ex-pane);
+  padding: 12px 14px;
+}
+.exam-q-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.exam-q-meta {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ex-muted);
+}
+.exam-flag {
+  border: 1px solid var(--ex-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ex-muted);
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.exam-flag-on {
+  border-color: var(--ex-flag);
+  color: var(--ex-flag);
+}
+.exam-q-prompt {
+  margin: 8px 0 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.exam-q-widget {
+  margin-top: 10px;
+}
+
+/* ---- widgets ---- */
+.exam-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.exam-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.exam-opt-on {
+  border-color: var(--ex-accent);
+  background: color-mix(in srgb, var(--ex-accent) 8%, transparent);
+}
+.exam-opt-letter {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--ex-line);
+  border-radius: 50%;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 20px;
+}
+.exam-radio,
+.exam-check {
+  accent-color: var(--ex-accent);
+}
+.exam-chooseline {
+  margin: 0 0 2px;
+  font-size: 11px;
+  color: var(--ex-muted);
+}
+.exam-tri {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.exam-tri-opt {
+  flex: 1;
+  min-width: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.exam-select {
+  width: 100%;
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  background: var(--ex-field);
+  color: var(--ex-ink);
+  padding: 8px 10px;
+  font-size: 14px;
+}
+.exam-limit {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ex-muted);
+}
+.exam-limit-over {
+  color: var(--ex-danger);
+}
+.exam-input {
+  width: 100%;
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  background: var(--ex-field);
+  color: var(--ex-ink);
+  padding: 8px 10px;
+}
+.exam-input-over {
+  border-color: var(--ex-danger);
+}
+.exam-essay {
+  width: 100%;
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  background: var(--ex-field);
+  color: var(--ex-ink);
+  padding: 10px 12px;
+  line-height: 1.7;
+}
+.exam-count {
+  margin: 4px 0 0;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--ex-muted);
+}
+.exam-count-low {
+  color: var(--ex-flag);
+}
+.exam-mapimg {
+  margin-bottom: 12px;
+}
+.exam-mapimg-el {
+  max-height: 24rem;
+  width: 100%;
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  object-fit: contain;
+  background: #fff;
+}
+.exam-figure {
+  max-height: 24rem;
+  width: 100%;
+  margin-bottom: 12px;
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  object-fit: contain;
+  background: #fff;
+}
+
+/* ---- inline gaps ---- */
+.exam-gapped-card {
+  margin-bottom: 12px;
+  border: 1px solid var(--ex-line);
+  border-radius: 10px;
+  background: var(--ex-pane);
+  padding: 12px 14px;
+}
+.exam-gap {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 6px;
+  margin: 0 4px;
+  vertical-align: middle;
+}
+.exam-gapnum {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ex-accent);
+  color: var(--ex-accent-ink);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 22px;
+}
+.exam-gapinput {
+  width: 8rem;
+  border: 1px solid var(--ex-line);
+  border-radius: 6px;
+  background: var(--ex-field);
+  color: var(--ex-ink);
+  padding: 4px 8px;
+  font-size: 14px;
+}
+.exam-gap-orphan {
+  margin: 0 4px;
+  border-radius: 6px;
+  background: var(--ex-danger);
+  color: #fff;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ---- audio ---- */
+.exam-audio {
+  margin-bottom: 12px;
+  border: 1px solid var(--ex-line);
+  border-radius: 10px;
+  background: var(--ex-pane);
+  padding: 12px 14px;
+}
+.exam-audio-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.exam-audio-el {
+  width: 100%;
+}
+.exam-audio-empty,
+.exam-audio-error {
+  margin: 0 0 12px;
+  border: 1px solid var(--ex-line);
+  border-radius: 10px;
+  background: var(--ex-pane);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--ex-muted);
+}
+.exam-audio-error {
+  border-color: var(--ex-danger);
+  color: var(--ex-danger);
+}
+.exam-audio-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.exam-vol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ex-muted);
+}
+.exam-review {
+  margin-left: auto;
+  font-family: ui-monospace, monospace;
+  font-size: 14px;
+  font-weight: 800;
+}
+.exam-audio-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--ex-muted);
+}
+
+/* ---- bottom nav ---- */
+.exam-bottomnav {
+  flex-shrink: 0;
+  border-top: 1px solid var(--ex-line);
+  background: var(--ex-pane);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.exam-parts {
+  display: flex;
+  gap: 4px;
+}
+.exam-part {
+  border: 1px solid var(--ex-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ex-ink);
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.exam-part-active {
+  border-color: var(--ex-accent);
+  color: var(--ex-accent);
+}
+.exam-shell[data-exam-theme="light"] .exam-part-active {
+  background: color-mix(in srgb, var(--ex-accent) 10%, transparent);
+}
+.exam-part-count {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--ex-muted);
+}
+.exam-qs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+.exam-qbtn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ex-line);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ex-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.exam-qbtn-current {
+  border-color: var(--ex-ink);
+  border-width: 2px;
+}
+.exam-qbtn-answered {
+  border-color: var(--ex-accent);
+  background: color-mix(in srgb, var(--ex-accent) 15%, transparent);
+}
+.exam-qbtn-flagged {
+  border-color: var(--ex-flag);
+  color: var(--ex-flag);
+}
+.exam-qbtn-todo {
+  color: var(--ex-muted);
+}
+.exam-navbtns {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* ---- help dialog ---- */
+.exam-help {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 16px;
+}
+.exam-help-card {
+  max-width: 420px;
+  border: 1px solid var(--ex-line);
+  border-radius: 12px;
+  background: var(--ex-pane);
+  color: var(--ex-ink);
+  padding: 20px;
+}
+.exam-help-card h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+.exam-help-card ul {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* ============================================================
+   Proficio brand intro (exactly 2.5s total, plays ONCE on app open).
+   GPU-friendly: transform + opacity only (entrance blur is one-shot).
+   Timeline: ambient → logo (0.15–0.75s) →
+   rings + pulse (0.5–1.4s) → brand + slogan (0.9–1.6s) →
+   exit fade/scale (2.2–2.5s, driven by JS `exiting` flag).
+   No loops, no progress bar — this is an intro, not a waiting screen.
+   ============================================================ */
+
+.pf-boot {
+  --pf-stage: 336px;
+  --pf-green: #89f336;
+  --pf-green-soft: rgba(137, 243, 54, 0.55);
+  --pf-accent: #ffed29;
+  --pf-orange: #ff991c;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 8% -10%, rgba(137, 243, 54, 0.08), transparent 28rem),
+    radial-gradient(circle at 92% 10%, rgba(255, 153, 28, 0.07), transparent 26rem),
+    var(--bg);
+  color: var(--fg);
+  padding: 24px 16px;
+  transition: opacity 0.3s ease;
+}
+
+.pf-boot.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pf-boot.is-exiting .pf-boot-inner {
+  transform: scale(1.04);
+}
+
+.pf-boot-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 420px;
+  transition: transform 0.3s ease;
+}
+
+/* ---------- background ---------- */
+
+.pf-boot-bg,
+.pf-ambient-core,
+.pf-ambient-drift,
+.pf-particles,
+.pf-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pf-boot-bg {
+  z-index: 0;
+}
+
+.pf-ambient-core {
+  background: radial-gradient(
+    340px 340px at 50% 38%,
+    rgba(137, 243, 54, 0.16),
+    rgba(137, 243, 54, 0.05) 45%,
+    transparent 70%
+  );
+  opacity: 0;
+  animation: pf-ambient-in 0.5s ease-out 0s both;
+}
+
+.pf-ambient-drift {
+  background: radial-gradient(
+    560px 380px at 50% 110%,
+    rgba(137, 243, 54, 0.06),
+    transparent 65%
+  );
+  opacity: 0;
+  animation: pf-ambient-in 0.6s ease-out 0s both;
+}
+
+.pf-particles {
+  overflow: hidden;
+}
+
+.pf-particle {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(185, 255, 131, 0.8);
+  opacity: 0;
+  animation: pf-particle-in 0.6s ease-out both;
+}
+
+.pf-vignette {
+  background: radial-gradient(
+    120% 90% at 50% 42%,
+    transparent 45%,
+    rgba(0, 0, 0, 0.5) 100%
+  );
+}
+
+/* ---------- logo stage ---------- */
+
+.pf-logo-stage {
+  position: relative;
+  width: var(--pf-stage);
+  height: var(--pf-stage);
+  display: grid;
+  place-items: center;
+  margin-bottom: 22px;
+}
+
+.pf-halo {
+  position: absolute;
+  z-index: 0;
+  width: 150%;
+  height: 150%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side,
+    rgba(137, 243, 54, 0.15),
+    rgba(137, 243, 54, 0.045) 55%,
+    transparent 72%
+  );
+  opacity: 0;
+  animation: pf-ambient-in 0.6s ease-out 0.1s both;
+}
+
+.pf-burst {
+  position: absolute;
+  z-index: 1;
+  width: 78%;
+  height: 78%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side,
+    rgba(190, 255, 210, 0.28),
+    rgba(137, 243, 54, 0.1) 55%,
+    transparent 72%
+  );
+  opacity: 0;
+  transform: scale(0.9);
+  animation: pf-burst 0.8s ease-out 0.4s both;
+}
+
+/* Expanding energy wave — thin luminous ring that grows and dissolves. */
+.pf-pulse {
+  position: absolute;
+  z-index: 1;
+  width: 84%;
+  height: 84%;
+  border-radius: 9999px;
+  border: 1px solid rgba(110, 231, 160, 0.7);
+  box-shadow:
+    0 0 18px rgba(137, 243, 54, 0.35),
+    inset 0 0 12px rgba(137, 243, 54, 0.18);
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.pf-pulse-a {
+  animation: pf-pulse 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+}
+
+.pf-pulse-b {
+  animation: pf-pulse 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both;
+}
+
+/* Thin elegant rings with a brighter travelling segment (conic sheen). */
+.pf-ring {
+  position: absolute;
+  z-index: 1;
+  border-radius: 9999px;
+  opacity: 0;
+}
+
+.pf-ring-outer {
+  width: 96%;
+  height: 96%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(137, 243, 54, 0.06) 120deg,
+    rgba(140, 255, 180, 0.85) 178deg,
+    rgba(137, 243, 54, 0.06) 236deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2.5px),
+    #000 calc(100% - 1.5px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2.5px),
+    #000 calc(100% - 1.5px)
+  );
+  animation:
+    pf-ring-in 0.5s ease-out 0.5s both,
+    pf-spin 1.6s linear 0.5s both;
+}
+
+.pf-ring-mid {
+  width: 78%;
+  height: 78%;
+  background: conic-gradient(
+    from 180deg,
+    transparent 0deg,
+    rgba(137, 243, 54, 0.05) 140deg,
+    rgba(190, 255, 210, 0.5) 200deg,
+    rgba(137, 243, 54, 0.05) 260deg,
+    transparent 360deg
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2px),
+    #000 calc(100% - 1px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 2px),
+    #000 calc(100% - 1px)
+  );
+  animation:
+    pf-ring-in 0.5s ease-out 0.65s both,
+    pf-spin-rev 2s linear 0.65s both;
+}
+
+/* Small light bead carried around the logo — the "alive" accent. */
+.pf-orbit {
+  position: absolute;
+  z-index: 1;
+  width: 96%;
+  height: 96%;
+  opacity: 0;
+  animation:
+    pf-ring-in 0.5s ease-out 0.6s both,
+    pf-spin 1.4s linear 0.6s both;
+}
+
+.pf-orbit-dot {
+  position: absolute;
+  top: -2.5px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 9999px;
+  background: #c8ffd9;
+  box-shadow:
+    0 0 8px 2px rgba(137, 243, 54, 0.8),
+    0 0 20px 6px rgba(137, 243, 54, 0.3);
+}
+
+/* One-shot cinematic entrance (no loops — the intro plays once).
+   The logo wrapper sits on an explicit top layer so the glow/ring
+   effects can never wash over the artwork. */
+.pf-logo-breathe {
+  position: relative;
+  z-index: 2;
+  animation: none;
+}
+
+.pf-logo-enter {
+  opacity: 0;
+  transform: scale(0.85);
+  filter: blur(14px);
+  animation: pf-logo-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+.pf-logo-glow {
+  position: absolute;
+  z-index: 0;
+  inset: -26px;
+  border-radius: 28px;
+  background: radial-gradient(
+    closest-side,
+    rgba(137, 243, 54, 0.4),
+    transparent 72%
+  );
+  opacity: 0;
+  animation: pf-glow-in 0.6s ease-out 0.25s both;
+}
+
+.pf-logo-box {
+  position: relative;
+  z-index: 3;
+  width: min(300px, 76vw);
+}
+
+/* 3D logo canvas: transparent stage, camera-fit to the artwork. */
+.pf-logo-3d {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  user-select: none;
+}
+
+.pf-logo-3d canvas {
+  display: block;
+}
+
+.pf-boot.is-exiting .pf-logo-3d {
+  filter: brightness(1.12) saturate(1.08);
+}
+
+/* Solo 3D splash: logo only, large and centered. */
+.pf-boot-inner-solo {
+  max-width: 1160px;
+}
+
+.pf-logo-3d-solo {
+  width: min(1100px, 94vw);
+}
+
+/* ---------- typography ---------- */
+
+.pf-brand {
+  margin: 0;
+  font-size: clamp(26px, 5.4vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  opacity: 0;
+  transform: translateY(10px);
+  animation: pf-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.9s both;
+}
+
+.pf-brand-thin {
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.pf-slogan {
+  margin: 8px 0 0;
+  max-width: 34ch;
+  font-size: clamp(10px, 2.6vw, 11.5px);
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  line-height: 1.9;
+  text-wrap: balance;
+  color: #b9ff83;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: pf-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1.15s both;
+}
+
+/* ---------- keyframes ---------- */
+
+@keyframes pf-ambient-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pf-particle-in {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes pf-logo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+    filter: blur(14px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes pf-glow-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pf-burst {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  30% {
+    opacity: 0.55;
+    transform: scale(1.06);
+  }
+  55% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+
+@keyframes pf-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  18% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes pf-ring-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pf-spin-rev {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes pf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pf-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 480px) {
+  .pf-boot {
+    --pf-stage: 232px;
+  }
+
+  .pf-logo-stage {
+    margin-bottom: 18px;
+  }
+
+  .pf-logo-box {
+    width: min(204px, 78vw);
+  }
+
+  .pf-slogan {
+    letter-spacing: 0.22em;
+    text-indent: 0.22em;
+    max-width: 26ch;
+  }
+}
+
+@media (max-height: 560px) {
+  .pf-boot {
+    --pf-stage: 210px;
+  }
+
+  .pf-logo-stage {
+    margin-bottom: 12px;
+  }
+}
+
+/* ---------- reduced motion: static brand, gentle opacity only ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-ring-outer,
+  .pf-ring-mid,
+  .pf-orbit,
+  .pf-pulse,
+  .pf-burst,
+  .pf-particle,
+  .pf-halo,
+  .pf-ambient-drift {
+    animation: none !important;
+  }
+
+  .pf-ring-outer,
+  .pf-ring-mid,
+  .pf-orbit,
+  .pf-pulse,
+  .pf-burst,
+  .pf-particle {
+    opacity: 0 !important;
+  }
+
+  .pf-halo {
+    opacity: 0.6 !important;
+  }
+
+  .pf-ambient-core,
+  .pf-logo-enter,
+  .pf-logo-glow,
+  .pf-brand,
+  .pf-slogan {
+    animation: pf-fade 0.2s ease-out both !important;
+  }
+}

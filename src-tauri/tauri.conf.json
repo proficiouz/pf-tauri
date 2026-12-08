@@ -1,0 +1,58 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Proficio Exam",
+  "version": "0.5.0",
+  "identifier": "uz.proficio.exam",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Proficio Exam",
+        "width": 1280,
+        "height": 800,
+        "fullscreen": false,
+        "decorations": true,
+        "alwaysOnTop": false,
+        "resizable": true,
+        "skipTaskbar": false,
+        "devtools": false
+      }
+    ],
+    "security": {
+        "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' 'sha256-/GSWPfMtfMVOfvyy8NWW+BpQMbn1cKkbWnf0eeLF1AQ='; img-src 'self' data: blob: asset: http://asset.localhost https: http://localhost:* https://localhost:*; media-src 'self' blob: data: asset: http://asset.localhost https://* http://localhost:* https://localhost:*; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://* http://localhost:* https://localhost:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "dmg", "app", "appimage", "deb"],
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/64x64.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Education"
+  },
+  "plugins": {
+    "updater": {
+      "active": true,
+      "dialog": false,
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQyREFCQjk2MUIyQ0Q4RjIKUldUeTJDd2JscnZhMG54cXEzSlJjVnlXRGFMRExsaTZCbDNBNkszNzBKUm9rSUh6R0xsQ1htM1kK",
+      "endpoints": ["https://github.com/proficiouz/pf-tauri/releases/latest/download/latest.json"]
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": ["proficio-exam"]
+      }
+    }
+  }
+}
