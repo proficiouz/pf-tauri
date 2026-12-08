@@ -26,7 +26,7 @@ function Toggle({
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-        checked ? "bg-[#89F336]" : "bg-white/15"
+        checked ? "bg-[#4D7CFF]" : "bg-white/15"
       }`}
     >
       <span

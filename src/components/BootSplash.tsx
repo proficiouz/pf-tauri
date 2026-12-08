@@ -35,7 +35,7 @@ export default function BootSplash({ exiting = false }: Props) {
               className="pf-logo-3d pf-logo-3d-solo"
               glow={false}
               particles={false}
-              style={{ width: "min(1100px, 94vw)", height: "auto", aspectRatio: "3 / 1" }}
+              style={{ width: "min(460px, 72vw)", height: "auto", aspectRatio: "1 / 1" }}
             />
           </div>
         </div>

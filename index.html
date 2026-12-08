@@ -6,6 +6,7 @@
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <title>Proficio Exam</title>
+    <link rel="icon" type="image/png" href="/proficio-icon.png" />
     <style>
       /* Instant dark boot paint — shown before the JS bundle hydrates.
          React replaces #root content on first render with the full
@@ -13,7 +14,7 @@
       html, body {
         margin: 0;
         height: 100%;
-        background: #0b0d08;
+        background: #060a14;
       }
       #root { min-height: 100%; }
       .boot-fallback {
@@ -25,16 +26,17 @@
         justify-content: center;
         gap: 0;
         background:
-          radial-gradient(340px 340px at 50% 38%, rgba(137, 243, 54, 0.16), transparent 70%),
-          #0b0d08;
-        color: #fffdf0;
+          radial-gradient(360px 360px at 50% 42%, rgba(77, 124, 255, 0.2), transparent 70%),
+          radial-gradient(520px 380px at 50% 110%, rgba(8, 23, 56, 0.7), transparent 72%),
+          #060a14;
+        color: #f2f5ff;
         font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
         text-align: center;
         padding: 24px 16px;
       }
       .boot-fallback-mark {
-        width: min(300px, 76vw);
-        filter: drop-shadow(0 0 22px rgba(137, 243, 54, 0.45));
+        width: 132px;
+        filter: drop-shadow(0 0 28px rgba(77, 124, 255, 0.45));
         animation: boot-fallback-pulse 2.2s ease-in-out infinite;
       }
       .boot-fallback-mark img {
@@ -44,22 +46,21 @@
       }
       .boot-fallback-name {
         margin: 22px 0 0;
-        font-size: 30px;
+        font-size: 32px;
         font-weight: 800;
-        letter-spacing: -0.02em;
+        letter-spacing: -0.03em;
       }
-      .boot-fallback-name span { font-weight: 300; opacity: 0.85; }
       .boot-fallback-slogan {
         margin: 8px 0 0;
         font-size: 11px;
         font-weight: 600;
         letter-spacing: 0.32em;
         text-indent: 0.32em;
-        color: #b9ff83;
+        color: #b9c9ff;
       }
       @keyframes boot-fallback-pulse {
         0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.03); }
+        50% { transform: scale(1.04); }
       }
       @media (prefers-reduced-motion: reduce) {
         .boot-fallback-mark { animation: none; }
@@ -69,8 +70,9 @@
   <body>
     <div id="root">
       <div class="boot-fallback" aria-hidden="true">
-        <p class="boot-fallback-name">Best<span>Way</span></p>
-        <p class="boot-fallback-slogan">DO YOUR BEST, FOR GET THE REST</p>
+        <div class="boot-fallback-mark"><img src="/proficio-icon.png" alt="" /></div>
+        <p class="boot-fallback-name">Proficio</p>
+        <p class="boot-fallback-slogan">EXAMINATION PLATFORM</p>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

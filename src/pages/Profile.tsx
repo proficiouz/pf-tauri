@@ -26,7 +26,7 @@ function Toggle({
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={`relative h-6 w-11 shrink-0 rounded-full transition ${
-        checked ? "bg-[#89F336]" : "bg-white/15"
+        checked ? "bg-[#4D7CFF]" : "bg-white/15"
       }`}
     >
       <span
@@ -74,7 +74,7 @@ export default function Profile({ name, phone, onLogout, stats }: Props) {
         <div className="p-6 sm:p-7">
           {/* Primary identity */}
           <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:text-left">
-            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-accent text-2xl font-black text-black shadow-[0_0_32px_rgba(137, 243, 54,0.45)]">
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand to-accent text-2xl font-black text-black shadow-[0_0_32px_rgba(77, 124, 255, 0.45)]">
               {initial}
             </div>
             <div className="min-w-0 flex-1">
