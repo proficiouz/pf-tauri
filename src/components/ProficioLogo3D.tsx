@@ -169,8 +169,8 @@ function makeGlowTexture(): THREE.CanvasTexture {
   const x = c.getContext("2d");
   if (x) {
     const g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
-    g.addColorStop(0, "rgba(140,220,90,.5)");
-    g.addColorStop(0.5, "rgba(60,160,80,.14)");
+    g.addColorStop(0, "rgba(80,130,255,.5)");
+    g.addColorStop(0.5, "rgba(40,70,210,.14)");
     g.addColorStop(1, "rgba(0,0,0,0)");
     x.fillStyle = g;
     x.fillRect(0, 0, 256, 256);
@@ -237,9 +237,8 @@ function Scene({ glow, particles }: SceneProps) {
     const rimObj = rim.current;
     if (!rootObj || !rimObj) return;
 
-    // Locked dead-center: cursor input is never read — no tilt, no sway,
-    // no bob. Only the entrance choreography below moves (cube pop, arc
-    // draw, wings fly-in, all one-shot).
+    // Locked dead-center: cursor input is never read — no tilt, no bob.
+    // Only the one-shot entrance below moves (tile pop + slight turn).
     rootObj.rotation.y = 0;
     rootObj.rotation.x = 0;
     rootObj.position.x = -fit.cx;
@@ -248,30 +247,14 @@ function Scene({ glow, particles }: SceneProps) {
     if (glowRef.current) glowRef.current.scale.setScalar(1 + Math.sin(t * 1.3) * 0.06);
 
     const p = pieces.current;
-    if (p.cube) {
-      const s = it(0.1, 1.5);
-      p.cube.scale.setScalar(0.01 + s * 0.99);
-      p.cube.rotation.y = (1 - s) * Math.PI * 2 + Math.sin(t * 0.9) * 0.04;
-    }
-    if (p.arc) {
-      const s = it(0.7, 1.4);
-      p.arc.scale.setScalar(0.6 + 0.4 * s);
-      p.arc.rotation.z = (1 - s) * -1.2;
-      p.arc.visible = s > 0.01;
-    }
-    for (const sd of ["L", "R"]) {
-      for (let k = 1; k <= 3; k++) {
-        const w = p[sd + k];
-        if (!w) continue;
-        const dir = sd === "L" ? 1 : -1;
-        const s = it(1 + k * 0.18, 1.6);
-        const ph = t * 1.6 - k * 0.5;
-        w.rotation.z = dir * (Math.sin(ph) * (0.04 + 0.015 * k) + (1 - s) * (k === 1 ? 0.3 : -0.3));
-        w.rotation.y = dir * (1 - s) * 1.4;
-        w.position.x = w.userData.home as number - dir * (1 - s) * 3;
-        w.scale.setScalar(0.4 + 0.6 * s);
-        w.visible = s > 0.005;
-      }
+    if (p.brand) {
+      // One-shot entrance: the mark settles from a slight turn into a
+      // shallow 3D angle that shows the tile's extrusion.
+      const s = it(0.1, 1.35);
+      p.brand.scale.setScalar(0.74 + 0.26 * s);
+      p.brand.rotation.y = 0.12 + (1 - s) * -0.62 + Math.sin(t * 0.5) * 0.04;
+      p.brand.rotation.x = Math.sin(t * 0.4) * 0.02;
+      p.brand.visible = s > 0.001;
     }
 
     if (pointsRef.current) {
@@ -290,7 +273,7 @@ function Scene({ glow, particles }: SceneProps) {
     <>
       <ambientLight intensity={2.05} />
       <directionalLight intensity={1.7} position={[2, 3, 8]} />
-      <pointLight ref={rim} color="#c8ff9a" intensity={2.2} distance={30} decay={0} />
+      <pointLight ref={rim} color="#8fa8ff" intensity={2.2} distance={30} decay={0} />
 
       <group ref={root}>
         {parts.map((part) => (
@@ -329,7 +312,7 @@ function Scene({ glow, particles }: SceneProps) {
             transparent
             opacity={0.55}
             depthWrite={false}
-            color="#b8f08a"
+            color="#a7bcff"
             blending={THREE.AdditiveBlending}
           />
         </points>

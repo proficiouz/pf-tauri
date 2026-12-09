@@ -263,9 +263,11 @@ export default function Login({ onLogin }: Props) {
       <div className="card rounded-3xl p-8 shadow-[0_24px_80px_rgba(0,0,0,0.55)] sm:p-10">
         {/* Brand header */}
         <div className="flex items-center gap-3">
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-accent text-lg font-black text-brand-fg shadow-[0_0_28px_rgba(137,243,54,0.5)]">
-            B
-          </div>
+          <img
+            src="/proficio-icon.png"
+            alt="Proficio"
+            className="h-11 w-11 shrink-0 object-contain drop-shadow-[0_0_22px_rgba(77,124,255,0.5)]"
+          />
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate text-[19px] font-bold tracking-tight text-white">Proficio Exam</p>
             <p className="text-[10px] uppercase tracking-[0.16em] text-white/40">

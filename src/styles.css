@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /*
- * PROFICIO desktop — frontend (proficio/frontend/src/app/globals.css) bilan
- * bir xil dizayn tokenlari. Frontend — yagona manba, bu fayl faqat aks ettiradi.
- * Primary #89F336, highlight #FFED29, warmth #FF991C, dark olive surfaces.
+ * PROFICIO desktop — mirrors the web app's design tokens
+ * (proficio/frontend/src/app/globals.css).
+ * Identity: logo blue #103FFD, navy #081738. #4D7CFF is the interactive
+ * tint for text/icons on dark surfaces; the raw logo blue is for fills.
  */
 
 @theme inline {
@@ -54,44 +55,44 @@ body,
 :root {
   color-scheme: dark;
 
-  --bg: #0b0d08;
-  --bg-subtle: #11140c;
-  --surface: #171a10;
-  --surface-hover: #202418;
+  --bg: #060a14;
+  --bg-subtle: #0a1122;
+  --surface: #0e1830;
+  --surface-hover: #15223f;
 
-  --fg: #fffdf0;
-  --fg-muted: #b8b9aa;
-  --fg-subtle: #7f8272;
+  --fg: #f2f5ff;
+  --fg-muted: #a7b2ce;
+  --fg-subtle: #7483a8;
 
-  --border: #303321;
-  --border-strong: #4b5030;
+  --border: #1c2a48;
+  --border-strong: #2b3c63;
 
-  --brand: #89f336;
-  --brand-hover: #9dff52;
-  --brand-fg: #101704;
-  --brand-subtle: #213416;
-  --brand-subtle-fg: #b9ff83;
+  --brand: #4d7cff;
+  --brand-hover: #6e93ff;
+  --brand-fg: #06122e;
+  --brand-subtle: #101c3f;
+  --brand-subtle-fg: #b9c9ff;
 
-  --accent: #ffed29;
-  --accent-fg: #211d00;
-  --accent-subtle: #3a3510;
+  --accent: #a9baff;
+  --accent-fg: #081738;
+  --accent-subtle: #1a2550;
 
-  --orange: #ff991c;
-  --orange-fg: #251100;
-  --orange-subtle: #3c260d;
+  --orange: #5aa7ff;
+  --orange-fg: #04122e;
+  --orange-subtle: #0b2445;
 
-  --highlight: #ffed29;
+  --highlight: #a9baff;
 
-  --success: #89f336;
-  --success-bg: #14532d;
+  --success: #34d399;
+  --success-bg: #0c3b2e;
   --success-border: #166534;
 
   --danger: #f87171;
   --danger-bg: #601b1b;
   --danger-border: #991b1b;
 
-  --warning: #ff991c;
-  --warning-bg: #5c2c07;
+  --warning: #fbbf24;
+  --warning-bg: #5c3a07;
   --warning-border: #92400e;
 
   --info: #38bdf8;
@@ -103,8 +104,8 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   background:
-    radial-gradient(circle at 8% -10%, rgba(137, 243, 54, 0.08), transparent 28rem),
-    radial-gradient(circle at 92% 10%, rgba(255, 153, 28, 0.07), transparent 26rem),
+    radial-gradient(circle at 8% -10%, rgba(77, 124, 255, 0.1), transparent 28rem),
+    radial-gradient(circle at 92% 10%, rgba(90, 167, 255, 0.08), transparent 26rem),
     var(--bg);
   color: var(--fg);
   overflow-x: hidden;
@@ -114,8 +115,8 @@ body {
 /* Frontend bilan bir xil grid + dotted backdrop */
 .app-bg {
   background:
-    radial-gradient(circle at 8% -10%, rgba(137, 243, 54, 0.08), transparent 28rem),
-    radial-gradient(circle at 92% 10%, rgba(255, 153, 28, 0.07), transparent 26rem),
+    radial-gradient(circle at 8% -10%, rgba(77, 124, 255, 0.08), transparent 28rem),
+    radial-gradient(circle at 92% 10%, rgba(90, 167, 255, 0.07), transparent 26rem),
     var(--bg);
 }
 
@@ -143,13 +144,13 @@ body {
   background: var(--brand);
   color: var(--brand-fg);
   border-radius: var(--radius-control);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px -8px rgba(137, 243, 54, 0.45);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px -8px rgba(77, 124, 255, 0.45);
   transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .btn-brand:hover {
   background: var(--brand-hover);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 34px -10px rgba(137, 243, 54, 0.55);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 34px -10px rgba(77, 124, 255, 0.55);
 }
 
 .btn-brand:active {
@@ -186,7 +187,7 @@ body {
 .field:focus {
   outline: none;
   border-color: var(--brand);
-  box-shadow: 0 0 0 2px rgba(137, 243, 54, 0.2);
+  box-shadow: 0 0 0 2px rgba(77, 124, 255, 0.2);
 }
 
 /* Frontend text gradient: brand -> accent -> orange */
@@ -332,7 +333,7 @@ audio {
   border-radius: 9999px;
   background: var(--brand);
   border: 2px solid var(--brand-fg);
-  box-shadow: 0 0 10px rgba(137, 243, 54, 0.5);
+  box-shadow: 0 0 10px rgba(77, 124, 255, 0.5);
 }
 
 .exam-range::-moz-range-thumb {
@@ -341,7 +342,7 @@ audio {
   border-radius: 9999px;
   background: var(--brand);
   border: 2px solid var(--brand-fg);
-  box-shadow: 0 0 10px rgba(137, 243, 54, 0.5);
+  box-shadow: 0 0 10px rgba(77, 124, 255, 0.5);
 }
 
 .exam-range::-moz-range-track {
@@ -351,7 +352,7 @@ audio {
 }
 
 .exam-range:focus-visible {
-  box-shadow: 0 0 0 3px rgba(137, 243, 54, 0.25);
+  box-shadow: 0 0 0 3px rgba(77, 124, 255, 0.25);
 }
 
 /* Long-answer textareas share the field look */
@@ -421,7 +422,7 @@ textarea.field {
   --ex-ink: #111111;
   --ex-muted: #5c5c5c;
   --ex-line: #d8d8d3;
-  --ex-accent: #1b7a3d;
+  --ex-accent: #103ffd;
   --ex-accent-ink: #ffffff;
   --ex-flag: #b35400;
   --ex-danger: #b3261e;
@@ -436,17 +437,17 @@ textarea.field {
 }
 
 .exam-shell[data-exam-theme="dark"] {
-  --ex-bg: #0b0d08;
-  --ex-pane: #14170f;
-  --ex-pane-2: #1a1e13;
-  --ex-ink: #f2f2ec;
-  --ex-muted: #a3a396;
-  --ex-line: #303321;
-  --ex-accent: #89f336;
-  --ex-accent-ink: #101704;
+  --ex-bg: #060a14;
+  --ex-pane: #0c152a;
+  --ex-pane-2: #111d38;
+  --ex-ink: #f2f5ff;
+  --ex-muted: #a7b2ce;
+  --ex-line: #1c2a48;
+  --ex-accent: #4d7cff;
+  --ex-accent-ink: #06122e;
   --ex-flag: #ffb340;
   --ex-danger: #f87171;
-  --ex-field: #0e110a;
+  --ex-field: #081020;
 }
 
 /* ---- top bar ---- */
@@ -652,12 +653,12 @@ textarea.field {
 }
 .exam-mark {
   border-radius: 3px;
-  background: #ffe45e;
-  color: #111;
+  background: rgba(77, 124, 255, 0.3);
+  color: #081738;
   padding: 0 2px;
 }
 .exam-shell[data-exam-theme="dark"] .exam-mark {
-  background: rgba(137, 243, 54, 0.35);
+  background: rgba(77, 124, 255, 0.35);
   color: #fff;
 }
 .exam-selmenu {
@@ -1121,10 +1122,10 @@ textarea.field {
 
 .pf-boot {
   --pf-stage: 336px;
-  --pf-green: #89f336;
-  --pf-green-soft: rgba(137, 243, 54, 0.55);
-  --pf-accent: #ffed29;
-  --pf-orange: #ff991c;
+  --pf-blue: #4d7cff;
+  --pf-blue-soft: rgba(77, 124, 255, 0.55);
+  --pf-accent: #a9baff;
+  --pf-azure: #5aa7ff;
   position: fixed;
   inset: 0;
   z-index: 80;
@@ -1133,8 +1134,8 @@ textarea.field {
   justify-content: center;
   overflow: hidden;
   background:
-    radial-gradient(circle at 8% -10%, rgba(137, 243, 54, 0.08), transparent 28rem),
-    radial-gradient(circle at 92% 10%, rgba(255, 153, 28, 0.07), transparent 26rem),
+    radial-gradient(circle at 8% -10%, rgba(77, 124, 255, 0.08), transparent 28rem),
+    radial-gradient(circle at 92% 10%, rgba(90, 167, 255, 0.07), transparent 26rem),
     var(--bg);
   color: var(--fg);
   padding: 24px 16px;
@@ -1181,8 +1182,8 @@ textarea.field {
 .pf-ambient-core {
   background: radial-gradient(
     340px 340px at 50% 38%,
-    rgba(137, 243, 54, 0.16),
-    rgba(137, 243, 54, 0.05) 45%,
+    rgba(77, 124, 255, 0.16),
+    rgba(77, 124, 255, 0.05) 45%,
     transparent 70%
   );
   opacity: 0;
@@ -1192,7 +1193,7 @@ textarea.field {
 .pf-ambient-drift {
   background: radial-gradient(
     560px 380px at 50% 110%,
-    rgba(137, 243, 54, 0.06),
+    rgba(77, 124, 255, 0.06),
     transparent 65%
   );
   opacity: 0;
@@ -1206,7 +1207,7 @@ textarea.field {
 .pf-particle {
   position: absolute;
   border-radius: 9999px;
-  background: rgba(185, 255, 131, 0.8);
+  background: rgba(185, 201, 255, 0.8);
   opacity: 0;
   animation: pf-particle-in 0.6s ease-out both;
 }
@@ -1238,8 +1239,8 @@ textarea.field {
   border-radius: 9999px;
   background: radial-gradient(
     closest-side,
-    rgba(137, 243, 54, 0.15),
-    rgba(137, 243, 54, 0.045) 55%,
+    rgba(77, 124, 255, 0.15),
+    rgba(77, 124, 255, 0.045) 55%,
     transparent 72%
   );
   opacity: 0;
@@ -1254,8 +1255,8 @@ textarea.field {
   border-radius: 9999px;
   background: radial-gradient(
     closest-side,
-    rgba(190, 255, 210, 0.28),
-    rgba(137, 243, 54, 0.1) 55%,
+    rgba(200, 216, 255, 0.28),
+    rgba(77, 124, 255, 0.1) 55%,
     transparent 72%
   );
   opacity: 0;
@@ -1270,10 +1271,10 @@ textarea.field {
   width: 84%;
   height: 84%;
   border-radius: 9999px;
-  border: 1px solid rgba(110, 231, 160, 0.7);
+  border: 1px solid rgba(110, 150, 255, 0.7);
   box-shadow:
-    0 0 18px rgba(137, 243, 54, 0.35),
-    inset 0 0 12px rgba(137, 243, 54, 0.18);
+    0 0 18px rgba(77, 124, 255, 0.35),
+    inset 0 0 12px rgba(77, 124, 255, 0.18);
   opacity: 0;
   transform: scale(0.6);
 }
@@ -1300,9 +1301,9 @@ textarea.field {
   background: conic-gradient(
     from 0deg,
     transparent 0deg,
-    rgba(137, 243, 54, 0.06) 120deg,
-    rgba(140, 255, 180, 0.85) 178deg,
-    rgba(137, 243, 54, 0.06) 236deg,
+    rgba(77, 124, 255, 0.06) 120deg,
+    rgba(140, 170, 255, 0.85) 178deg,
+    rgba(77, 124, 255, 0.06) 236deg,
     transparent 360deg
   );
   -webkit-mask: radial-gradient(
@@ -1326,9 +1327,9 @@ textarea.field {
   background: conic-gradient(
     from 180deg,
     transparent 0deg,
-    rgba(137, 243, 54, 0.05) 140deg,
-    rgba(190, 255, 210, 0.5) 200deg,
-    rgba(137, 243, 54, 0.05) 260deg,
+    rgba(77, 124, 255, 0.05) 140deg,
+    rgba(200, 216, 255, 0.5) 200deg,
+    rgba(77, 124, 255, 0.05) 260deg,
     transparent 360deg
   );
   -webkit-mask: radial-gradient(
@@ -1366,10 +1367,10 @@ textarea.field {
   height: 6px;
   margin-left: -3px;
   border-radius: 9999px;
-  background: #c8ffd9;
+  background: #dbe4ff;
   box-shadow:
-    0 0 8px 2px rgba(137, 243, 54, 0.8),
-    0 0 20px 6px rgba(137, 243, 54, 0.3);
+    0 0 8px 2px rgba(77, 124, 255, 0.8),
+    0 0 20px 6px rgba(77, 124, 255, 0.3);
 }
 
 /* One-shot cinematic entrance (no loops — the intro plays once).
@@ -1395,7 +1396,7 @@ textarea.field {
   border-radius: 28px;
   background: radial-gradient(
     closest-side,
-    rgba(137, 243, 54, 0.4),
+    rgba(77, 124, 255, 0.4),
     transparent 72%
   );
   opacity: 0;
@@ -1413,7 +1414,7 @@ textarea.field {
   position: relative;
   z-index: 1;
   width: 100%;
-  aspect-ratio: 3 / 1;
+  aspect-ratio: 1 / 1;
   user-select: none;
 }
 
@@ -1427,11 +1428,11 @@ textarea.field {
 
 /* Solo 3D splash: logo only, large and centered. */
 .pf-boot-inner-solo {
-  max-width: 1160px;
+  max-width: 560px;
 }
 
 .pf-logo-3d-solo {
-  width: min(1100px, 94vw);
+  width: min(460px, 72vw);
 }
 
 /* ---------- typography ---------- */
@@ -1460,7 +1461,7 @@ textarea.field {
   text-indent: 0.32em;
   line-height: 1.9;
   text-wrap: balance;
-  color: #b9ff83;
+  color: #b9c9ff;
   opacity: 0;
   transform: translateY(8px);
   animation: pf-rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1.15s both;

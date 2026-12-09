@@ -97,9 +97,11 @@ export default function Sidebar({ route, collapsed, onToggle, onNavigate }: Prop
     >
       {/* Brand */}
       <div className={`flex items-center gap-2.5 px-4 pb-4 pt-5 ${collapsed ? "justify-center px-2" : ""}`}>
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand to-accent text-base font-black text-brand-fg shadow-[0_0_24px_rgba(137,243,54,0.45)]">
-          B
-        </div>
+        <img
+          src="/proficio-icon.png"
+          alt="Proficio"
+          className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_0_18px_rgba(77,124,255,0.45)]"
+        />
         {!collapsed && (
           <div className="min-w-0 leading-tight">
             <p className="truncate text-sm font-bold tracking-tight text-white">Proficio Exam</p>
@@ -128,7 +130,7 @@ export default function Sidebar({ route, collapsed, onToggle, onNavigate }: Prop
                 collapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2.5"
               } ${
                 active
-                  ? "bg-brand-subtle text-brand-subtle-fg shadow-[inset_0_0_0_1px_rgba(137,243,54,0.35),0_0_20px_rgba(137,243,54,0.12)]"
+                  ? "bg-brand-subtle text-brand-subtle-fg shadow-[inset_0_0_0_1px_rgba(77,124,255,0.35),0_0_20px_rgba(77,124,255,0.12)]"
                   : "text-fg-muted hover:bg-surface-hover hover:text-fg"
               }`}
             >

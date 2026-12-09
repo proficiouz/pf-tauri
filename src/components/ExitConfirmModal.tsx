@@ -54,7 +54,7 @@ export default function ExitConfirmModal({ open, onCancel, onConfirm }: Props) {
       <div className="absolute inset-0 bg-black/55" aria-hidden="true" />
 
       {/* Container */}
-      <div className="relative w-full max-w-[460px] rounded-2xl border border-white/10 bg-[#111713] p-6 shadow-[0_16px_48px_rgba(0,0,0,0.5)]">
+      <div className="relative w-full max-w-[460px] rounded-2xl border border-white/10 bg-[#0c152a] p-6 shadow-[0_16px_48px_rgba(0,0,0,0.5)]">
         <div className="flex items-start gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] ring-1 ring-white/10">
             <ExitIcon />
