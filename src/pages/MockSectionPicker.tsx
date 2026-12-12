@@ -41,15 +41,15 @@ export default function MockSectionPicker({ start, onPick, onBack }: Props) {
       <button
         type="button"
         onClick={onBack}
-        className="rounded-lg px-2 py-1 text-xs font-semibold text-white/50 ring-1 ring-white/10 hover:text-white"
+        className="rounded-lg px-2 py-1 text-xs font-semibold text-fg-muted ring-1 ring-border hover:text-fg"
       >
         ← All exams
       </button>
-      <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-300/70">
+      <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-subtle-fg/70">
         {exam.type === "multilevel" ? "Multilevel mock" : "IELTS mock"} · {timed ? "Timed" : "Practice"}
       </p>
-      <h1 className="mt-1 text-2xl font-black tracking-tight text-white">{exam.title}</h1>
-      <p className="mt-1 text-sm text-white/50">
+      <h1 className="mt-1 text-2xl font-black tracking-tight text-fg">{exam.title}</h1>
+      <p className="mt-1 text-sm text-fg-muted">
         Which section do you want to take? Each section is submitted separately.
       </p>
 
@@ -68,14 +68,14 @@ export default function MockSectionPicker({ start, onPick, onBack }: Props) {
                 onClick={() => section && onPick(section)}
                 className="card group flex w-full items-center gap-4 rounded-2xl p-5 text-left transition enabled:hover:border-brand/25 disabled:opacity-40"
               >
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white/5 text-2xl ring-1 ring-white/10">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-bg-subtle text-2xl ring-1 ring-border">
                   {SKILL_ICON[skill]}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-base font-bold text-white">
+                  <span className="block text-base font-bold text-fg">
                     {MOCK_SKILL_LABEL[skill]}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-white/40">
+                  <span className="mt-0.5 block text-[11px] text-fg-subtle">
                     {enabled ? (
                       <>
                         {groups} part{groups === 1 ? "" : "s"} · {questions} question{questions === 1 ? "" : "s"}
@@ -87,14 +87,14 @@ export default function MockSectionPicker({ start, onPick, onBack }: Props) {
                     )}
                   </span>
                 </span>
-                {enabled && <span className="shrink-0 text-lg text-white/30 transition group-enabled:group-hover:translate-x-0.5 group-enabled:group-hover:text-white">→</span>}
+                {enabled && <span className="shrink-0 text-lg text-fg-subtle transition group-enabled:group-hover:translate-x-0.5 group-enabled:group-hover:text-fg">→</span>}
               </button>
             </li>
           );
         })}
       </ul>
       {timed && (
-        <p className="mt-4 text-[11px] leading-relaxed text-white/30">
+        <p className="mt-4 text-[11px] leading-relaxed text-fg-subtle">
           Timed mode: Listening time comes from the audio length + 2 min review · Reading/Writing use a fixed
           countdown · Speaking has no time limit — submit when you finish.
         </p>

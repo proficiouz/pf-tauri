@@ -67,9 +67,9 @@ function readBody(req) {
 // ---------------------------------------------------------------------------
 
 const users = {
-  "stu-1": { id: "stu-1", phone: "+998900000010", password: "Student123!", name: "Mock Student", role: "student" },
+  "stu-1": { id: "stu-1", email: "student@demo.proficio.uz", password: "Student123!", name: "Mock Student", role: "student" },
 };
-const byPhone = { "+998900000010": users["stu-1"] };
+const byEmail = { "student@demo.proficio.uz": users["stu-1"] };
 // refreshToken -> { family, userId, used, exp }
 const refreshTokens = new Map();
 // familyId -> { userId, valid }
@@ -317,10 +317,10 @@ const server = http.createServer(async (req, res) => {
 
   // --- auth (public) ---
   if (method === "POST" && path === "/v1/auth/login") {
-    const user = byPhone[body.phone];
-    if (!user || user.password !== body.password) return fail(res, 401, "INVALID_CREDENTIALS", "Wrong phone or password");
+    const user = byEmail[String(body.email ?? "").trim().toLowerCase()];
+    if (!user || user.password !== body.password) return fail(res, 401, "INVALID_CREDENTIALS", "Wrong email or password");
     const pair = mintPair(user.id);
-    return ok(res, { user: { id: user.id, phone: user.phone, name: user.name, role: user.role }, ...pair });
+    return ok(res, { user: { id: user.id, email: user.email, emailVerified: true, name: user.name, role: user.role }, ...pair });
   }
   if (method === "POST" && path === "/v1/auth/refresh") {
     const r = rotate(body.refreshToken);
@@ -335,7 +335,7 @@ const server = http.createServer(async (req, res) => {
     if (body.code !== "test-code") return fail(res, 400, "INVALID_DESKTOP_CODE", "Bad code");
     const pair = mintPair("stu-1");
     const user = users["stu-1"];
-    return ok(res, { user: { id: user.id, role: user.role }, ...pair });
+    return ok(res, { user: { id: user.id, email: user.email, emailVerified: true, name: user.name, role: user.role }, ...pair });
   }
 
   // --- everything below needs a valid access token ---
@@ -351,7 +351,7 @@ const server = http.createServer(async (req, res) => {
   const me = users[userId ?? "stu-1"];
 
   if (method === "GET" && path === "/v1/auth/me") {
-    return ok(res, { user: { id: me.id, phone: me.phone, name: me.name, role: me.role } });
+    return ok(res, { user: { id: me.id, email: me.email, emailVerified: true, name: me.name, role: me.role } });
   }
   if (method === "GET" && path === "/v1/desktop-version") {
     return ok(res, { version: "9.9.9", downloadUrl: null });

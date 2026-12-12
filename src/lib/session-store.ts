@@ -30,7 +30,7 @@ import {
 export interface StoredProfile {
   id: string;
   name?: string | null;
-  phone?: string | null;
+  email?: string | null;
   role?: string;
 }
 
@@ -439,7 +439,7 @@ export const useSessionStore = create<SessionState>()((set, get) => {
         const profile: StoredProfile = {
           id: user.id,
           name: typeof user.name === "string" ? user.name : null,
-          phone: typeof user.phone === "string" ? user.phone : null,
+          email: typeof user.email === "string" ? user.email : null,
           role: user.role,
         };
         set({ profile, online: true });

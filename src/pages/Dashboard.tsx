@@ -117,7 +117,7 @@ export default function Dashboard({ studentName, onNavigate, onStart }: Props) {
     : null;
   const recent = (attempts ?? []).slice(0, 6);
 
-  if (programs.data?.activeProgram === 'MULTILEVEL') return <section><h1 className="text-2xl font-bold">{greeting(studentName)}</h1><ExamTracks /><div className="my-4 grid grid-cols-2 gap-3">{(['listening','reading','writing','speaking'] as const).map((skill)=><button key={skill} className="card rounded-xl p-4 text-left capitalize" onClick={()=>onNavigate('exams')}>{skill}<span className="block text-sm normal-case opacity-60">{publishedMocks.filter((e)=>e.skills.includes(skill)).length} available exams</span></button>)}</div><MultilevelHistory refreshKey={0} /></section>;
+  if (programs.data?.activeProgram === 'MULTILEVEL') return <section><h1 className="text-2xl font-black tracking-tight text-fg">{greeting(studentName)}</h1><ExamTracks /><div className="my-4 grid grid-cols-2 gap-3">{(['listening','reading','writing','speaking'] as const).map((skill)=><button key={skill} className="card p-4 text-left font-bold capitalize text-fg transition hover:border-fg" onClick={()=>onNavigate('exams')}>{skill}<span className="block text-sm font-normal normal-case text-fg-muted">{publishedMocks.filter((e)=>e.skills.includes(skill)).length} available exams</span></button>)}</div><MultilevelHistory refreshKey={0} /></section>;
   return (
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -126,10 +126,10 @@ export default function Dashboard({ studentName, onNavigate, onStart }: Props) {
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand/70">
               Overview
             </p>
-            <h1 className="mt-1 text-2xl font-black tracking-tight text-white">
+            <h1 className="mt-1 text-2xl font-black tracking-tight text-fg">
               {greeting(studentName)}
             </h1>
-            <p className="mt-1 text-sm text-white/50">
+            <p className="mt-1 text-sm text-fg-muted">
               {inProgress.length > 0
                 ? `You have ${inProgress.length} unfinished attempt${inProgress.length === 1 ? "" : "s"} — resume below.`
                 : "Pick an exam when you're ready. Scores land in History after grading."}
@@ -137,7 +137,7 @@ export default function Dashboard({ studentName, onNavigate, onStart }: Props) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className="hidden items-center gap-1.5 text-[11px] text-white/35 sm:inline-flex" aria-live="polite">
+          <span className="hidden items-center gap-1.5 text-[11px] text-fg-subtle sm:inline-flex" aria-live="polite">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" aria-hidden />
             Auto-sync
           </span>
@@ -154,15 +154,15 @@ export default function Dashboard({ studentName, onNavigate, onStart }: Props) {
         <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Loading overview">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="card animate-pulse rounded-2xl p-5">
-              <div className="h-7 w-16 rounded bg-white/10" />
-              <div className="mt-2 h-3 w-24 rounded bg-white/5" />
+              <div className="h-7 w-16 rounded bg-bg-subtle" />
+              <div className="mt-2 h-3 w-24 rounded bg-bg-subtle" />
             </div>
           ))}
         </div>
       ) : error ? (
-        <div className="card mt-5 rounded-2xl border border-red-500/30 p-5">
-          <p className="text-sm font-medium text-red-300">{error}</p>
-          <p className="mt-1 text-[11px] text-white/30">Retrying automatically… check your connection.</p>
+        <div className="card mt-5 rounded-2xl border border-danger-border p-5">
+          <p className="text-sm font-medium text-danger">{error}</p>
+          <p className="mt-1 text-[11px] text-fg-subtle">Retrying automatically… check your connection.</p>
         </div>
       ) : (
         <>
@@ -175,10 +175,10 @@ export default function Dashboard({ studentName, onNavigate, onStart }: Props) {
               { value: completed > 0 || avg != null ? `${completed}` : "—", label: "completed", accent: false },
             ].map((s) => (
               <div key={s.label} className="card rounded-2xl p-5">
-                <p className={`text-3xl font-black tabular-nums ${s.accent ? "text-brand" : "text-white"}`}>
+                <p className={`text-3xl font-black tabular-nums ${s.accent ? "text-brand" : "text-fg"}`}>
                   {s.value}
                 </p>
-                <p className="mt-1 text-[11px] uppercase tracking-widest text-white/40">{s.label}</p>
+                <p className="mt-1 text-[11px] uppercase tracking-widest text-fg-subtle">{s.label}</p>
               </div>
             ))}
           </div>
@@ -187,18 +187,18 @@ export default function Dashboard({ studentName, onNavigate, onStart }: Props) {
             {/* Resume panel */}
             <div className="card rounded-2xl p-5">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-white">Continue where you left off</h2>
-                <span className="rounded-full bg-white/5 px-2 py-0.5 text-[11px] text-white/50 ring-1 ring-white/10">
+                <h2 className="text-sm font-bold text-fg">Continue where you left off</h2>
+                <span className="rounded-full bg-bg-subtle px-2 py-0.5 text-[11px] text-fg-muted ring-1 ring-border">
                   {inProgress.length}
                 </span>
               </div>
               {resumeError && (
-                <p role="alert" className="mt-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                <p role="alert" className="mt-2 rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger">
                   {resumeError}
                 </p>
               )}
               {inProgress.length === 0 ? (
-                <p className="mt-2 text-xs leading-relaxed text-white/40">
+                <p className="mt-2 text-xs leading-relaxed text-fg-subtle">
                   Nothing in progress. Starting an exam from the Exams tab lets you resume it here if you leave.
                 </p>
               ) : (
@@ -206,13 +206,13 @@ export default function Dashboard({ studentName, onNavigate, onStart }: Props) {
                   {inProgress.slice(0, 4).map((a) => (
                     <li
                       key={a.id}
-                      className="flex items-center gap-3 rounded-xl bg-black/30 px-3 py-2.5 ring-1 ring-white/10"
+                      className="flex items-center gap-3 rounded-xl bg-bg-subtle px-3 py-2.5 ring-1 ring-border"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-semibold text-white">
+                        <p className="truncate text-[13px] font-semibold text-fg">
                           {a.testTitle ?? "Exam"}
                         </p>
-                        <p className="text-[11px] text-white/40">started {formatDate(a.startedAt)}</p>
+                        <p className="text-[11px] text-fg-subtle">started {formatDate(a.startedAt)}</p>
                       </div>
                       <button
                         onClick={() => void handleResume(a)}
@@ -230,7 +230,7 @@ export default function Dashboard({ studentName, onNavigate, onStart }: Props) {
             {/* Recent activity */}
             <div className="card rounded-2xl p-5">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-white">Recent activity</h2>
+                <h2 className="text-sm font-bold text-fg">Recent activity</h2>
                 <button
                   onClick={() => onNavigate("history")}
                   className="text-xs font-semibold text-brand hover:text-brand-subtle-fg"
@@ -239,11 +239,11 @@ export default function Dashboard({ studentName, onNavigate, onStart }: Props) {
                 </button>
               </div>
               {recent.length === 0 ? (
-                <p className="mt-2 text-xs leading-relaxed text-white/40">
+                <p className="mt-2 text-xs leading-relaxed text-fg-subtle">
                   No attempts yet. Your finished exams and scores will show up here.
                 </p>
               ) : (
-                <ul className="mt-3 divide-y divide-white/5">
+                <ul className="mt-3 divide-y divide-border">
                   {recent.map((a) => (
                     <li key={a.id} className="flex items-center gap-3 py-2">
                       <span
@@ -251,19 +251,19 @@ export default function Dashboard({ studentName, onNavigate, onStart }: Props) {
                           a.status === "completed"
                             ? "bg-brand/15 text-brand-subtle-fg"
                             : a.status === "grading"
-                              ? "bg-amber-400/15 text-amber-200"
-                              : "bg-sky-400/15 text-sky-200"
+                              ? "bg-warning-bg text-warning"
+                              : "bg-info-bg text-info"
                         }`}
                       >
                         {a.status === "completed" ? "✓" : a.status === "grading" ? "…" : "▶"}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-white">
+                        <p className="truncate text-[13px] font-medium text-fg">
                           {a.testTitle ?? "Exam"}
                         </p>
-                        <p className="text-[11px] text-white/40">{formatDate(a.finishedAt ?? a.startedAt)}</p>
+                        <p className="text-[11px] text-fg-subtle">{formatDate(a.finishedAt ?? a.startedAt)}</p>
                       </div>
-                      <span className="shrink-0 font-mono text-xs text-white/60">
+                      <span className="shrink-0 font-mono text-xs text-fg-muted">
                         {a.totalScore ?? a.autoScore ?? "—"}
                       </span>
                     </li>

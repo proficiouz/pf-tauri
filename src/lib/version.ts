@@ -1,11 +1,14 @@
 import { get } from "./api";
 import { isSafeHttpUrl } from "./secure-storage";
 
+import pkg from "../../package.json";
+
 /**
- * Bundled desktop version — must match package.json + tauri.conf.json.
+ * Bundled desktop version — single source of truth is package.json
+ * (tauri.conf.json/Cargo.toml are bumped together at release time).
  * Used only when the Tauri runtime API is unavailable (plain browser dev).
  */
-export const APP_VERSION = "0.2.2";
+export const APP_VERSION: string = pkg.version;
 
 export interface DesktopRelease {
   version: string;

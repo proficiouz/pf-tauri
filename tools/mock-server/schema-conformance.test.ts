@@ -54,7 +54,7 @@ describe("desktop schemas accept mock-server payloads", () => {
   it("GET /mock/exams validates", async () => {
     const login = (await authed("/auth/login", "", {
       method: "POST",
-      body: JSON.stringify({ phone: "+998900000010", password: "Student123!" }),
+      body: JSON.stringify({ email: "student@demo.proficio.uz", password: "Student123!" }),
     })) as { accessToken: string };
     const raw = await authed("/mock/exams", login.accessToken);
     const items = parseOrThrow("GET /mock/exams", MockExamListSchema, raw);
@@ -65,7 +65,7 @@ describe("desktop schemas accept mock-server payloads", () => {
   it("start payload validates and adapts into runner parts", async () => {
     const login = (await authed("/auth/login", "", {
       method: "POST",
-      body: JSON.stringify({ phone: "+998900000010", password: "Student123!" }),
+      body: JSON.stringify({ email: "student@demo.proficio.uz", password: "Student123!" }),
     })) as { accessToken: string };
     const exams = (await authed("/mock/exams", login.accessToken)) as Array<{ id: string }>;
     const raw = await authed(`/mock/exams/${exams[0].id}/start`, login.accessToken, {

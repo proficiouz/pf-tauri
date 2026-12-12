@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import AttemptReview from "@/components/exam/AttemptReview";
 import { myAttempts, type AttemptSummary } from "@/lib/tests";
+import { friendlyError } from "@/lib/errors";
 import { usePrograms } from '@/components/ExamTracks';
 import MultilevelHistory from '@/components/MultilevelHistory';
 
@@ -13,8 +14,8 @@ type Props = {
 function statusBadge(status: AttemptSummary["status"]) {
   if (status === "completed")
     return "bg-brand/10 text-brand-subtle-fg ring-brand/30";
-  if (status === "grading") return "bg-amber-400/10 text-amber-200 ring-amber-400/30";
-  return "bg-sky-400/10 text-sky-200 ring-sky-400/30";
+  if (status === "grading") return "bg-warning-bg text-warning ring-warning-border";
+  return "bg-info-bg text-info ring-info-border";
 }
 
 function scoreText(a: AttemptSummary): string {
@@ -76,12 +77,12 @@ export default function History({ refreshKey = 0, onStats }: Props) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight">History</h1>
-          <p className="mt-1 text-sm text-white/50">Your past attempts and scores.</p>
+          <p className="mt-1 text-sm text-fg-muted">Your past attempts and scores.</p>
         </div>
         {!loading && (
           <button
             onClick={() => void load()}
-            className="btn-ghost shrink-0 rounded-xl px-3 py-2 text-xs text-white"
+            className="btn-ghost shrink-0 rounded-xl px-3 py-2 text-xs text-fg"
           >
             Refresh
           </button>
@@ -92,17 +93,17 @@ export default function History({ refreshKey = 0, onStats }: Props) {
         <div className="mt-4 space-y-3" aria-label="Loading history">
           {[0, 1, 2].map((i) => (
             <div key={i} className="card animate-pulse rounded-2xl p-5">
-              <div className="h-4 w-2/3 rounded bg-white/10" />
-              <div className="mt-2 h-3 w-1/3 rounded bg-white/5" />
+              <div className="h-4 w-2/3 rounded bg-bg-subtle" />
+              <div className="mt-2 h-3 w-1/3 rounded bg-bg-subtle" />
             </div>
           ))}
         </div>
       )}
 
       {!loading && error && (
-        <div className="card mt-4 rounded-2xl border border-red-500/30 p-5">
-          <p className="text-sm font-medium text-red-300">Could not load history</p>
-          <p className="mt-1 text-xs text-white/60">{error}</p>
+        <div className="card mt-4 rounded-2xl border border-danger-border p-5">
+          <p className="text-sm font-medium text-danger">Could not load history</p>
+          <p className="mt-1 text-xs text-fg-muted">{error}</p>
           <button
             onClick={() => void load()}
             className="btn-brand mt-3 rounded-xl px-4 py-2 text-sm font-semibold"
@@ -114,9 +115,9 @@ export default function History({ refreshKey = 0, onStats }: Props) {
 
       {!loading && !error && attempts && attempts.length === 0 && (
         <div className="card mt-4 rounded-2xl p-6 text-center">
-          <p className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white/5 text-xl">📝</p>
-          <p className="mt-3 text-sm font-semibold text-white">No attempts yet</p>
-          <p className="mx-auto mt-1 max-w-60 text-xs text-white/40">
+          <p className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-bg-subtle text-xl">📝</p>
+          <p className="mt-3 text-sm font-semibold text-fg">No attempts yet</p>
+          <p className="mx-auto mt-1 max-w-60 text-xs text-fg-subtle">
             Finished exams will appear here with their scores once graded.
           </p>
         </div>
@@ -131,10 +132,10 @@ export default function History({ refreshKey = 0, onStats }: Props) {
             <li key={a.id} className="card rounded-2xl p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-white">
+                  <p className="truncate text-sm font-semibold text-fg">
                     {a.testTitle ?? "Exam"}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-white/40">
+                  <p className="mt-0.5 text-[11px] text-fg-subtle">
                     {formatDate(a.finishedAt ?? a.startedAt)}
                     {a.testType && <span className="uppercase"> · {a.testType}</span>}
                   </p>
@@ -157,13 +158,13 @@ export default function History({ refreshKey = 0, onStats }: Props) {
                   type="button"
                   onClick={() => setExpandedId(open ? null : a.id)}
                   aria-expanded={open}
-                  className="btn-ghost mt-3 w-full rounded-xl px-3 py-2 text-xs font-semibold text-white/70 hover:text-white"
+                  className="btn-ghost mt-3 w-full rounded-xl px-3 py-2 text-xs font-semibold text-fg-muted hover:text-fg"
                 >
                   {open ? "▾ Hide answer review" : "⌖ Review answers — locate & explain"}
                 </button>
               )}
               {open && (
-                <div className="mt-3 border-t border-white/10 pt-3">
+                <div className="mt-3 border-t border-border pt-3">
                   <AttemptReview attemptId={a.id} />
                 </div>
               )}
@@ -176,13 +177,4 @@ export default function History({ refreshKey = 0, onStats }: Props) {
   );
 }
 
-function friendlyError(e: unknown): string {
-  if (typeof e === "object" && e !== null) {
-    const { code, message } = e as { code?: unknown; message?: unknown };
-    if (typeof message === "string" && message) {
-      return typeof code === "string" && code ? `${message} (${code})` : message;
-    }
-  }
-  if (e instanceof Error && e.message) return e.message;
-  return "Request failed. Check connection.";
-}
+

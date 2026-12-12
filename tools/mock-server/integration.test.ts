@@ -93,7 +93,7 @@ afterAll(async () => {
 
 describe("auth + rotation", () => {
   it("rejects bad credentials", async () => {
-    const r = await api("/auth/login", { method: "POST", body: { phone: "+998900000010", password: "nope" } });
+    const r = await api("/auth/login", { method: "POST", body: { email: "student@demo.proficio.uz", password: "nope" } });
     expect(r.status).toBe(401);
     expect(r.json.error?.code).toBe("INVALID_CREDENTIALS");
   });
@@ -101,7 +101,7 @@ describe("auth + rotation", () => {
   it("logs in and issues a 15-minute access token", async () => {
     const r = await api("/auth/login", {
       method: "POST",
-      body: { phone: "+998900000010", password: "Student123!" },
+      body: { email: "student@demo.proficio.uz", password: "Student123!" },
     });
     expect(r.status).toBe(200);
     const data = r.json.data as { accessToken: string; refreshToken: string; user: { id: string } };
@@ -259,7 +259,7 @@ describe("reuse detection", () => {
     // Fresh login works again.
     const login = await api("/auth/login", {
       method: "POST",
-      body: { phone: "+998900000010", password: "Student123!" },
+      body: { email: "student@demo.proficio.uz", password: "Student123!" },
     });
     expect(login.status).toBe(200);
   });
@@ -274,7 +274,7 @@ describe("offline/online reconnect", () => {
     await waitUp();
     const login = await api("/auth/login", {
       method: "POST",
-      body: { phone: "+998900000010", password: "Student123!" },
+      body: { email: "student@demo.proficio.uz", password: "Student123!" },
     });
     expect(login.status).toBe(200);
   }, 60_000);

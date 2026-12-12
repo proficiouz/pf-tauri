@@ -1,19 +1,16 @@
-import ProficioLogo3D from "./ProficioLogo3D";
-
 type Props = {
   /** When true, plays the quick exit transition (fade + scale). */
   exiting?: boolean;
 };
 
 /**
- * Branded intro for Proficio — exactly 2.5s total, plays ONCE on app open.
- *
- * Purely presentational — it never drives routing, auth, or data loading.
- * The parent shows it on a fixed timer and unmounts it at 2.5s,
- * regardless of how long session restore / network takes underneath.
- *
- * Just the animated 3D logo, centered and large on the dark brand backdrop.
+ * Branded intro for Proficio — website splash language: periwinkle field,
+ * paper mark card with hard ink shadow, extrabold wordmark with yellow
+ * dot, A1→C1 rising steps. Pure CSS (no WebGL): the parent unmounts it
+ * on a fixed ~1.5s timer; it never drives routing, auth, or loading.
  */
+const LEVELS = ["A1", "A2", "B1", "B2", "C1"] as const;
+
 export default function BootSplash({ exiting = false }: Props) {
   return (
     <div
@@ -22,22 +19,25 @@ export default function BootSplash({ exiting = false }: Props) {
       aria-live="polite"
       aria-label="Loading Proficio"
     >
-      {/* Ambient background layers */}
-      <div className="pf-boot-bg" aria-hidden="true">
-        <div className="pf-vignette" />
-      </div>
-
-      {/* Center composition: 3D logo only */}
-      <div className="pf-boot-inner pf-boot-inner-solo">
-        <div className="pf-logo-breathe">
-          <div className="pf-logo-enter">
-            <ProficioLogo3D
-              className="pf-logo-3d pf-logo-3d-solo"
-              glow={false}
-              particles={false}
-              style={{ width: "min(460px, 72vw)", height: "auto", aspectRatio: "1 / 1" }}
-            />
-          </div>
+      <div className="pf-boot-inner">
+        <div className="pf-boot-mark" aria-hidden="true">
+          <img src="/brand/proficio-mark-blue.svg" alt="" />
+        </div>
+        <p className="pf-boot-name" aria-hidden="true">
+          Proficio<span className="pf-boot-dot">.</span>
+        </p>
+        <p className="pf-boot-slogan" aria-hidden="true">
+          Learn. Prove. Advance.
+        </p>
+        <div className="pf-boot-steps" aria-hidden="true">
+          {LEVELS.map((level, i) => (
+            <span
+              key={level}
+              style={{ height: `${30 + i * 9}px`, animationDelay: `${0.35 + i * 0.11}s` }}
+            >
+              {level}
+            </span>
+          ))}
         </div>
       </div>
     </div>

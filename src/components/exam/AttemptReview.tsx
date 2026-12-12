@@ -40,8 +40,8 @@ function ItemBadge({ item }: { item: AttemptReviewItem }) {
   if (item.isCorrect === true)
     return <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#34D399] text-xs font-black text-black">✓</span>;
   if (item.isCorrect === false)
-    return <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-red-500/20 text-xs font-black text-red-300 ring-1 ring-red-500/40">✕</span>;
-  return <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-amber-400/15 text-xs font-black text-amber-200 ring-1 ring-amber-400/30">…</span>;
+    return <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-danger-bg text-xs font-black text-danger ring-1 ring-danger-border">✕</span>;
+  return <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-warning-bg text-xs font-black text-warning ring-1 ring-warning-border">…</span>;
 }
 
 /**
@@ -96,9 +96,9 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
     return (
       <div className="space-y-2" aria-label="Loading review">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="animate-pulse rounded-xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-            <div className="h-3 w-2/3 rounded bg-white/10" />
-            <div className="mt-2 h-3 w-1/3 rounded bg-white/5" />
+          <div key={i} className="animate-pulse rounded-xl bg-bg-subtle p-4 ring-1 ring-border">
+            <div className="h-3 w-2/3 rounded bg-bg-subtle" />
+            <div className="mt-2 h-3 w-1/3 rounded bg-bg-subtle" />
           </div>
         ))}
       </div>
@@ -107,14 +107,14 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
 
   if (error) {
     return (
-      <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2.5 text-xs text-red-300">
+      <div className="rounded-xl border border-danger-border bg-danger-bg px-3 py-2.5 text-xs text-danger">
         Could not load answer review: {error}
       </div>
     );
   }
 
   if (items.length === 0) {
-    return <p className="text-xs text-white/40">No per-question review available for this attempt.</p>;
+    return <p className="text-xs text-fg-subtle">No per-question review available for this attempt.</p>;
   }
 
   return (
@@ -122,15 +122,15 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
       {/* Summary */}
       <div className="flex flex-wrap items-center gap-2">
         {band != null ? (
-          <span className="rounded-lg bg-[#34D399]/12 px-2.5 py-1 text-xs font-black text-[#34D399] ring-1 ring-[#34D399]/40">
+          <span className="rounded-lg bg-[#34D399]/12 px-2.5 py-1 text-xs font-black text-success ring-1 ring-[#34D399]/40">
             ≈ Band {band.toFixed(1)} · {correct}/{auto.length} auto-correct
           </span>
         ) : (
-          <span className="rounded-lg bg-amber-400/10 px-2.5 py-1 text-xs font-bold text-amber-200 ring-1 ring-amber-400/30">
+          <span className="rounded-lg bg-warning-bg px-2.5 py-1 text-xs font-bold text-warning ring-1 ring-warning-border">
             {status === "grading" ? "Auto parts scored — writing/speaking pending" : "Manual grading pending"}
           </span>
         )}
-        <span className="text-[11px] text-white/35">Band is an estimate from auto-marked parts only.</span>
+        <span className="text-[11px] text-fg-subtle">Band is an estimate from auto-marked parts only.</span>
       </div>
 
       {/* Filters */}
@@ -143,8 +143,8 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
             aria-pressed={filter === f}
             className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ring-1 transition ${
               filter === f
-                ? "bg-[#34D399]/15 text-[#34D399] ring-[#34D399]/40"
-                : "bg-white/[0.04] text-white/50 ring-white/10 hover:text-white"
+                ? "bg-[#34D399]/15 text-success ring-[#34D399]/40"
+                : "bg-bg-subtle text-fg-muted ring-border hover:text-fg"
             }`}
           >
             {f === "all" ? `All (${items.length})` : f === "right" ? `✓ Right (${correct})` : f === "wrong" ? `✕ Wrong (${auto.length - correct})` : `… Manual (${items.length - auto.length})`}
@@ -155,7 +155,7 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
             value={section}
             onChange={(e) => setSection(e.target.value)}
             aria-label="Filter by section"
-            className="rounded-lg bg-white/5 px-2 py-1 text-[11px] text-white ring-1 ring-white/10 outline-none"
+            className="rounded-lg bg-bg-subtle px-2 py-1 text-[11px] text-fg ring-1 ring-border outline-none"
           >
             <option value="all">All sections</option>
             {sections.map((s) => (
@@ -173,24 +173,24 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
           const open = located === q.questionId;
           const snippet = q.passageText ? locateSnippet(q.passageText, variant) : null;
           return (
-            <li key={q.questionId} className="rounded-xl bg-black/30 p-3.5 ring-1 ring-white/10">
+            <li key={q.questionId} className="rounded-xl bg-bg-subtle p-3.5 ring-1 ring-border">
               <div className="flex items-start gap-2.5">
                 <ItemBadge item={q} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/35">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">
                     Q{q.order} · {q.section}
                   </p>
-                  <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-white/80">{q.prompt}</p>
+                  <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-fg-muted">{q.prompt}</p>
                   <div className="mt-2 grid gap-1.5 text-xs sm:grid-cols-2">
-                    <p className={`rounded-lg px-2.5 py-1.5 ring-1 ${q.isCorrect === false ? "bg-red-500/10 text-red-200 ring-red-500/30" : "bg-white/[0.04] text-white/70 ring-white/10"}`}>
-                      <span className="font-bold text-white/40">You: </span>{mine || <span className="italic text-white/30">no answer</span>}
+                    <p className={`rounded-lg px-2.5 py-1.5 ring-1 ${q.isCorrect === false ? "bg-danger-bg text-danger ring-danger-border" : "bg-bg-subtle text-fg-muted ring-border"}`}>
+                      <span className="font-bold text-fg-subtle">You: </span>{mine || <span className="italic text-fg-subtle">no answer</span>}
                     </p>
                     {variant ? (
-                      <p className="rounded-lg bg-[#34D399]/10 px-2.5 py-1.5 text-brand-subtle-fg ring-1 ring-[#34D399]/30">
-                        <span className="font-bold text-[#34D399]/70">Correct: </span>{variant}
+                      <p className="rounded-lg bg-success-bg px-2.5 py-1.5 text-brand-subtle-fg ring-1 ring-success-border">
+                        <span className="font-bold text-success/70">Correct: </span>{variant}
                       </p>
                     ) : q.isCorrect == null ? (
-                      <p className="rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-amber-200 ring-1 ring-amber-400/30">
+                      <p className="rounded-lg bg-warning-bg px-2.5 py-1.5 text-warning ring-1 ring-warning-border">
                         Manual grading{q.comment ? ` — “${q.comment}”` : " pending"}
                       </p>
                     ) : null}
@@ -200,19 +200,19 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
                       type="button"
                       onClick={() => setLocated(open ? null : q.questionId)}
                       aria-expanded={open}
-                      className="mt-2 rounded-lg px-2 py-1 text-[11px] font-bold text-sky-300 hover:text-sky-200"
+                      className="mt-2 rounded-lg px-2 py-1 text-[11px] font-bold text-info hover:text-info"
                     >
                       {open ? "▾ Hide location" : "⌖ Locate in material"}
                     </button>
                   )}
                   {open && snippet && (
-                    <div className="mt-1.5 rounded-lg bg-white/[0.03] px-3 py-2 text-xs leading-relaxed text-white/60 ring-1 ring-white/10">
+                    <div className="mt-1.5 rounded-lg bg-bg-subtle px-3 py-2 text-xs leading-relaxed text-fg-muted ring-1 ring-border">
                       <p>{snippet.before}{snippet.hit && <mark className="rounded bg-[#34D399]/30 px-0.5 text-fg">{snippet.hit}</mark>}{snippet.after}</p>
-                      {!snippet.hit && <p className="mt-1 text-[11px] text-white/30">Answer location not found verbatim — read the full passage above for context.</p>}
+                      {!snippet.hit && <p className="mt-1 text-[11px] text-fg-subtle">Answer location not found verbatim — read the full passage above for context.</p>}
                     </div>
                   )}
                   {open && !snippet && q.hasAudio && (
-                    <p className="mt-1.5 rounded-lg bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-white/50 ring-1 ring-white/10">
+                    <p className="mt-1.5 rounded-lg bg-bg-subtle px-3 py-2 text-[11px] leading-relaxed text-fg-muted ring-1 ring-border">
                       🎧 Listening answer — replay the part audio in the runner to hear it in context.
                     </p>
                   )}
@@ -223,7 +223,7 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
         })}
       </ol>
       {visible.length === 0 && (
-        <p className="mt-3 text-xs text-white/40">Nothing matches this filter.</p>
+        <p className="mt-3 text-xs text-fg-subtle">Nothing matches this filter.</p>
       )}
     </div>
   );

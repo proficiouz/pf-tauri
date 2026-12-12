@@ -25,7 +25,12 @@ jobs:
           cache-dependency-path: package-lock.json
 
       - name: Install deps
-        run: npm ci
+        # npm install (not ci): the committed lockfile was generated on
+        # Windows and omits a Linux-resolved optional dep
+        # (@emnapi/wasi-threads) that npm ci rejects — same class of issue
+        # documented in release-desktop.yml. Regenerate the lockfile on
+        # Linux with Node 24.13.0/npm 11.6.2 to restore `npm ci`.
+        run: npm install --no-audit --no-fund
 
       - name: Typecheck
         run: npx tsc --noEmit
@@ -71,7 +76,7 @@ jobs:
         # tauri::generate_context!() panics when frontendDist (../dist) is
         # missing — dist/ is gitignored, so the rust job must build it first.
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm run build
 
       - name: Cargo check

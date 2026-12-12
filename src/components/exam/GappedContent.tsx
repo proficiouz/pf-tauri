@@ -158,13 +158,13 @@ export function GappedContent({ contentHtml, questions, renderGap, className }: 
 
   if (rendered == null) {
     return (
-      <p className="text-xs text-white/40">
+      <p className="text-xs text-fg-subtle">
         This part&apos;s document could not be displayed. Answer from the material on the left.
       </p>
     );
   }
 
-  return <div className={`gapped-content min-w-0 text-sm leading-relaxed text-white/90 ${className ?? ""}`}>{rendered}</div>;
+  return <div className={`gapped-content min-w-0 text-sm leading-relaxed text-fg/90 ${className ?? ""}`}>{rendered}</div>;
 }
 
 export default GappedContent;
