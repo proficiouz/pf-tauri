@@ -38,6 +38,21 @@ export function parseOrThrow<T>(scope: string, schema: z.ZodType<T>, data: unkno
 const nullableString = z.string().nullable();
 const nullableNumber = z.number().nullable();
 
+/** POST /auth/login + /auth/desktop/exchange user — email is the identity (backend toPublicUser). */
+export const AuthUserSchema = z.object({
+  id: z.string(),
+  name: z.string().optional(),
+  email: z.string(),
+  emailVerified: z.boolean().optional(),
+  role: z.string().optional(),
+});
+
+export const AuthSessionSchema = z.object({
+  user: AuthUserSchema,
+  accessToken: z.string(),
+  refreshToken: z.string(),
+});
+
 export const MockExamTypeSchema = z.enum(["ielts_academic", "ielts_general", "multilevel"]);
 export const MockSkillSchema = z.enum(["listening", "reading", "writing", "speaking"]);
 export const MockAccessSchema = z.enum(["granted", "pending", "locked"]);

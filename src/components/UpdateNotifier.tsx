@@ -140,7 +140,7 @@ export default function UpdateNotifier({ update, onClose, deferInstall }: Props)
               filter: "blur(6px)",
               transition: { duration: 0.25, ease: "easeInOut" },
             }}
-            className="card pointer-events-auto relative flex w-full flex-col items-start gap-3 rounded-xl border-white/10 bg-black/70 p-3 shadow-[0_16px_50px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+            className="card card-ink pointer-events-auto relative flex w-full flex-col items-start gap-3 p-4 shadow-[6px_6px_0_rgba(10,16,48,0.9)]"
           >
             <div className="flex w-full flex-col items-start gap-1">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand ring-1 ring-brand/25">
@@ -165,7 +165,7 @@ export default function UpdateNotifier({ update, onClose, deferInstall }: Props)
                 type="button"
                 aria-label="Dismiss update notification"
                 onClick={close}
-                className="absolute right-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-md text-white/40 transition hover:bg-white/5 hover:text-white"
+                className="absolute right-2.5 top-2.5 grid h-6 w-6 place-items-center rounded-md text-fg-subtle transition hover:bg-bg-subtle hover:text-fg"
               >
                 <svg
                   width="13"
@@ -184,15 +184,15 @@ export default function UpdateNotifier({ update, onClose, deferInstall }: Props)
               </button>
 
               <div className="flex w-full flex-col items-start">
-                <p className="w-full text-sm font-semibold text-white">New version available</p>
-                <p className="mt-0.5 w-full text-[13px] leading-snug text-white/55">
+                <p className="w-full text-sm font-semibold text-fg">New version available</p>
+                <p className="mt-0.5 w-full text-[13px] leading-snug text-fg-muted">
                   Proficio Exam {update.latest} is ready — you&apos;re on {update.current}.
                 </p>
               </div>
             </div>
 
             {deferInstall ? (
-              <p className="w-full text-xs leading-snug text-white/50">
+              <p className="w-full text-xs leading-snug text-fg-muted">
                 An exam is in progress — the update will install after you finish. Nothing restarts meanwhile.
               </p>
             ) : (
@@ -201,7 +201,7 @@ export default function UpdateNotifier({ update, onClose, deferInstall }: Props)
                   type="button"
                   onClick={() => void handleAction()}
                   disabled={busy}
-                  className="btn-ghost w-full rounded-lg px-3 py-2 text-[13px] font-semibold text-white disabled:opacity-60"
+                  className="btn-ghost w-full rounded-lg px-3 py-2 text-[13px] font-semibold text-fg disabled:opacity-60"
                 >
                   {label}
                 </button>
@@ -209,7 +209,7 @@ export default function UpdateNotifier({ update, onClose, deferInstall }: Props)
             )}
             {status === "downloading" && progress != null && (
               <div
-                className="h-1 w-full overflow-hidden rounded-full bg-white/10"
+                className="h-1 w-full overflow-hidden rounded-full bg-bg-subtle"
                 role="progressbar"
                 aria-valuenow={progress}
                 aria-valuemin={0}
@@ -219,7 +219,7 @@ export default function UpdateNotifier({ update, onClose, deferInstall }: Props)
               </div>
             )}
             {error && (
-              <p role="alert" className="w-full text-xs leading-snug text-red-300">
+              <p role="alert" className="w-full text-xs leading-snug text-danger">
                 {error}
               </p>
             )}

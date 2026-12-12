@@ -19,7 +19,7 @@ export default function BlobImage({ src, alt, className }: Props) {
       <div
         role="status"
         aria-label="Loading image"
-        className={`grid max-h-96 min-h-32 w-full animate-pulse place-items-center rounded-2xl bg-white/5 text-xs text-white/40 ring-1 ring-white/10 ${className ?? ""}`}
+        className={`grid max-h-96 min-h-32 w-full animate-pulse place-items-center rounded-2xl bg-bg-subtle text-xs text-fg-subtle ring-1 ring-border ${className ?? ""}`}
       >
         Loading image…
       </div>
@@ -27,7 +27,7 @@ export default function BlobImage({ src, alt, className }: Props) {
   }
   if (media.error || !media.url) {
     return (
-      <p role="alert" className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+      <p role="alert" className="mt-3 rounded-xl border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger">
         Image failed to load: {media.error ?? "Unknown media error."}
       </p>
     );

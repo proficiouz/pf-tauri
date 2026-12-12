@@ -8,6 +8,7 @@ import ListeningEngine from "./ListeningEngine";
 import { MultilevelListening, type MediaPhase } from '@/components/exam/multilevel-media';
 import { post } from '@/lib/api';
 import { flushBeforeSubmission } from '@/lib/exam-submission';
+import { getConfirmBeforeSubmit } from '@/lib/exam-prefs';
 import { fetchAuthenticatedMedia } from '@/lib/media';
 import PassagePane, { type PassageMarks } from "./PassagePane";
 import QuestionGroup from "./QuestionGroup";
@@ -306,7 +307,8 @@ export default function ExamRunner(p: ExamRunnerProps) {
   const doSubmit = useCallback(
     async (auto: boolean) => {
       if (submittingRef.current || submittedRef.current) return;
-      if (!auto && !confirm("Submit this section? You won't be able to change answers afterwards."))
+      // Respect the student's Profile/Settings preference (default: ask).
+      if (!auto && getConfirmBeforeSubmit() && !confirm("Submit this section? You won't be able to change answers afterwards."))
         return;
       submittingRef.current = true;
       setSubmitting(true);

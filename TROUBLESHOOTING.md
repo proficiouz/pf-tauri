@@ -19,7 +19,7 @@
 
 From the `proficio` monorepo: `docker compose up` (API `:3001`, web `:3005`,
 Postgres `:5432`), then `npm run dev` here (uses `http://localhost:3001/v1`).
-Seed student: `+998900000010` / `Student123!`. Walk: login → Exams list →
+Seed student: `student@demo.proficio.uz` / `Student123!`. Walk: login → Exams list →
 start (practice) → answer → submit section. `Test connection` in Settings
 reproduces the auth path in one click.
 

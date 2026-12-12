@@ -36,11 +36,11 @@ export default function CrashRecovery() {
     <div
       role="alertdialog"
       aria-label="App recovery"
-      className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-6"
+      className="fixed inset-0 z-[90] grid place-items-center bg-fg/40 p-6"
     >
       <div className="card w-full max-w-sm rounded-2xl p-6 text-center">
-        <p className="text-lg font-bold text-white">Something went wrong</p>
-        <p className="mt-1 text-sm text-white/55">
+        <p className="text-lg font-bold text-fg">Something went wrong</p>
+        <p className="mt-1 text-sm text-fg-muted">
           Your saved answers are safe. Reload to continue — an exam in progress resumes automatically.
         </p>
         <button

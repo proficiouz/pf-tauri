@@ -8,7 +8,7 @@ type Props = {
 
 function ExitIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-white/60">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-fg-muted">
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
       <path d="m16 17 5-5-5-5" />
       <path d="M21 12H9" />
@@ -51,19 +51,19 @@ export default function ExitConfirmModal({ open, onCancel, onConfirm }: Props) {
       aria-describedby="exit-desc"
     >
       {/* Backdrop - subtle, exam remains faintly visible */}
-      <div className="absolute inset-0 bg-black/55" aria-hidden="true" />
+      <div className="absolute inset-0 bg-fg/40" aria-hidden="true" />
 
-      {/* Container */}
-      <div className="relative w-full max-w-[460px] rounded-2xl border border-white/10 bg-[#0c152a] p-6 shadow-[0_16px_48px_rgba(0,0,0,0.5)]">
+      {/* Container — website dialog: paper card, 2px ink border, hard shadow */}
+      <div className="card card-ink relative w-full max-w-[460px] bg-surface p-6 shadow-[6px_6px_0_rgba(10,16,48,0.9)]">
         <div className="flex items-start gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/[0.06] ring-1 ring-white/10">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-bg-subtle ring-1 ring-border">
             <ExitIcon />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="exit-title" className="text-[16px] font-bold leading-tight text-white">
+            <h2 id="exit-title" className="text-[16px] font-bold leading-tight text-fg">
               Leave exam?
             </h2>
-            <div id="exit-desc" className="mt-2 space-y-1 text-sm leading-relaxed text-white/60">
+            <div id="exit-desc" className="mt-2 space-y-1 text-sm leading-relaxed text-fg-muted">
               <p>Your answers have been saved.</p>
               <p>You can resume this exam later from Dashboard or Exams.</p>
             </div>
@@ -75,7 +75,7 @@ export default function ExitConfirmModal({ open, onCancel, onConfirm }: Props) {
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="btn-ghost rounded-xl px-5 py-2.5 text-sm font-medium text-white/80 hover:text-white"
+            className="btn-ghost rounded-xl px-5 py-2.5 text-sm font-medium text-fg-muted hover:text-fg"
           >
             Cancel
           </button>

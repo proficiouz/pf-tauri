@@ -1,6 +1,7 @@
 import { enforceSecureOrigin } from "./secure-storage";
 import { API_BASE_URL } from "./config";
 import { getSessionAccessToken, useSessionStore } from "./session-store";
+import { AuthSessionSchema, parseOrThrow } from "./schemas";
 
 export { API_BASE_URL, isApiMisconfigured, isLoopbackUrl, isProdBuild } from "./config";
 
@@ -253,7 +254,8 @@ export function del<T>(path: string, query?: QueryParams, init?: RequestOptions)
 
 export interface AuthUser {
   id: string;
-  phone: string;
+  email: string;
+  emailVerified?: boolean;
   name?: string;
   role?: string;
   [key: string]: unknown;
@@ -266,29 +268,18 @@ export interface AuthSession {
 }
 
 /**
- * Normalize a phone number the way the web login form does, so the desktop
- * never fails lookup on formatting:
- * - strips spaces, dashes, parens (anything except a leading `+`)
- * - adds the `+998` country code for bare 9-digit Uzbek numbers
- *   (`90 123 45 67` -> `+998901234567`)
- * - adds the missing `+` for `998…` input (`998901234567` -> `+998901234567`)
- * Anything else is passed through digit-cleaned for the backend to validate.
+ * Email is the sole login identity (phone auth removed).
+ * Normalizes like the web form: trim + lowercase — the backend lookup is
+ * case-insensitive, this just keeps the stored profile canonical.
  */
-export function normalizePhone(raw: string): string {
-  const t = raw.trim();
-  if (!t) return t;
-  const hasPlus = t.startsWith("+");
-  const digits = t.replace(/\D/g, "");
-  if (!digits) return t;
-  if (hasPlus) return `+${digits}`;
-  if (digits.length === 12 && digits.startsWith("998")) return `+${digits}`;
-  if (digits.length === 9) return `+998${digits}`;
-  return digits;
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
 }
 
-export async function login(phone: string, password: string): Promise<AuthSession> {
-  const normalizedPhone = normalizePhone(phone);
-  const session = await post<AuthSession>("/auth/login", { phone: normalizedPhone, password }, { token: null });
+export async function login(email: string, password: string): Promise<AuthSession> {
+  const normalizedEmail = normalizeEmail(email);
+  const raw = await post<unknown>("/auth/login", { email: normalizedEmail, password }, { token: null });
+  const session = parseOrThrow("login", AuthSessionSchema, raw) as AuthSession;
   if (session?.accessToken) {
     await useSessionStore.getState().setSession({
       accessToken: session.accessToken,
@@ -297,7 +288,7 @@ export async function login(phone: string, password: string): Promise<AuthSessio
         ? {
             id: session.user.id,
             name: typeof session.user.name === "string" ? session.user.name : null,
-            phone: typeof session.user.phone === "string" ? session.user.phone : null,
+            email: typeof session.user.email === "string" ? session.user.email : null,
             role: typeof session.user.role === "string" ? session.user.role : undefined,
           }
         : null,

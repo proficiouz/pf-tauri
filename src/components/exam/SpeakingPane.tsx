@@ -196,20 +196,20 @@ export default function SpeakingPane({ q, num, fontSize, onBlob, uploadNote }: P
 
   return (
     <div>
-      <div className="rounded-2xl bg-black/40 p-4 ring-1 ring-white/10">
-        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#34D399]/80">
+      <div className="rounded-2xl bg-bg-subtle p-4 ring-1 ring-border">
+        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-success/80">
           Cue card · Q{num}{part ? ` · ${part}` : ""}
         </p>
-        <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-white/85" style={{ fontSize }}>
+        <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-fg-muted" style={{ fontSize }}>
           {q.prompt}
         </p>
       </div>
 
       {/* Timers */}
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <div className={`rounded-xl px-3 py-2.5 ring-1 ${prepDone ? "bg-[#34D399]/10 ring-[#34D399]/30" : "bg-black/30 ring-white/10"}`}>
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">✎ Prepare</p>
-          <p className={`mt-0.5 font-mono text-xl font-black tabular-nums ${prepDone ? "text-[#34D399]" : "text-white"}`}>
+        <div className={`rounded-xl px-3 py-2.5 ring-1 ${prepDone ? "bg-success-bg ring-success-border" : "bg-bg-subtle ring-border"}`}>
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-fg-subtle">✎ Prepare</p>
+          <p className={`mt-0.5 font-mono text-xl font-black tabular-nums ${prepDone ? "text-success" : "text-fg"}`}>
             {prepDone ? "Go! ✓" : fmt(prepLeft)}
           </p>
           <div className="mt-1.5 flex gap-1.5">
@@ -220,7 +220,7 @@ export default function SpeakingPane({ q, num, fontSize, onBlob, uploadNote }: P
                   if (prepLeft <= 0) setPrepLeft(PREP_SECONDS);
                   setPrepRunning(true);
                 }}
-                className="btn-ghost rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
+                className="btn-ghost rounded-lg px-2.5 py-1 text-[11px] font-bold text-fg"
               >
                 {prepLeft <= 0 || prepLeft < PREP_SECONDS ? "Restart" : "Start 1:00"}
               </button>
@@ -228,16 +228,16 @@ export default function SpeakingPane({ q, num, fontSize, onBlob, uploadNote }: P
               <button
                 type="button"
                 onClick={() => setPrepRunning(false)}
-                className="btn-ghost rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
+                className="btn-ghost rounded-lg px-2.5 py-1 text-[11px] font-bold text-fg"
               >
                 Pause
               </button>
             )}
           </div>
         </div>
-        <div className={`rounded-xl px-3 py-2.5 ring-1 ${speakDone ? "bg-[#34D399]/10 ring-[#34D399]/30" : speakRunning ? "bg-amber-400/10 ring-amber-400/30" : "bg-black/30 ring-white/10"}`}>
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">🎙 Speak</p>
-          <p className={`mt-0.5 font-mono text-xl font-black tabular-nums ${speakDone ? "text-[#34D399]" : speakRunning ? "text-amber-200" : "text-white"}`}>
+        <div className={`rounded-xl px-3 py-2.5 ring-1 ${speakDone ? "bg-success-bg ring-success-border" : speakRunning ? "bg-warning-bg ring-warning-border" : "bg-bg-subtle ring-border"}`}>
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-fg-subtle">🎙 Speak</p>
+          <p className={`mt-0.5 font-mono text-xl font-black tabular-nums ${speakDone ? "text-success" : speakRunning ? "text-warning" : "text-fg"}`}>
             {speakDone ? "Done ✓" : fmt(speakLeft)}
           </p>
           <div className="mt-1.5 flex gap-1.5">
@@ -248,7 +248,7 @@ export default function SpeakingPane({ q, num, fontSize, onBlob, uploadNote }: P
                   if (speakLeft <= 0) setSpeakLeft(SPEAK_SECONDS);
                   setSpeakRunning(true);
                 }}
-                className="btn-ghost rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
+                className="btn-ghost rounded-lg px-2.5 py-1 text-[11px] font-bold text-fg"
               >
                 {speakLeft <= 0 || speakLeft < SPEAK_SECONDS ? "Restart" : "Start 2:00"}
               </button>
@@ -259,7 +259,7 @@ export default function SpeakingPane({ q, num, fontSize, onBlob, uploadNote }: P
                   setSpeakRunning(false);
                   stopRecording();
                 }}
-                className="btn-ghost rounded-lg px-2.5 py-1 text-[11px] font-bold text-white"
+                className="btn-ghost rounded-lg px-2.5 py-1 text-[11px] font-bold text-fg"
               >
                 Stop
               </button>
@@ -269,17 +269,17 @@ export default function SpeakingPane({ q, num, fontSize, onBlob, uploadNote }: P
       </div>
 
       {/* Recorder */}
-      <div className="mt-3 rounded-xl bg-black/30 px-3.5 py-3 ring-1 ring-white/10">
+      <div className="mt-3 rounded-xl bg-bg-subtle px-3.5 py-3 ring-1 ring-border">
         <div className="flex items-center gap-2">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">
-            Practice recorder {recState === "recording" && <span className="text-red-300">● rec</span>}
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-fg-subtle">
+            Practice recorder {recState === "recording" && <span className="text-danger">● rec</span>}
           </p>
           <div className="ml-auto flex gap-1.5">
             {recState !== "recording" ? (
               <button
                 type="button"
                 onClick={() => void startRecording()}
-                className="rounded-lg bg-[#34D399]/10 px-2.5 py-1 text-[11px] font-bold text-[#34D399] ring-1 ring-[#34D399]/30 hover:bg-[#34D399]/20"
+                className="rounded-lg bg-success-bg px-2.5 py-1 text-[11px] font-bold text-success ring-1 ring-success-border hover:bg-[#34D399]/20"
               >
                 ● Record
               </button>
@@ -287,7 +287,7 @@ export default function SpeakingPane({ q, num, fontSize, onBlob, uploadNote }: P
               <button
                 type="button"
                 onClick={stopRecording}
-                className="rounded-lg bg-red-500/15 px-2.5 py-1 text-[11px] font-bold text-red-200 ring-1 ring-red-500/40 hover:bg-red-500/25"
+                className="rounded-lg bg-danger-bg px-2.5 py-1 text-[11px] font-bold text-danger ring-1 ring-danger-border hover:bg-danger-bg"
               >
                 ■ Stop
               </button>
@@ -298,12 +298,12 @@ export default function SpeakingPane({ q, num, fontSize, onBlob, uploadNote }: P
           <audio controls src={clipUrl} className="mt-2 w-full" aria-label="Your recorded practice take" />
         )}
         {recError && (
-          <p role="alert" className="mt-2 text-[11px] leading-relaxed text-amber-200/90">{recError}</p>
+          <p role="alert" className="mt-2 text-[11px] leading-relaxed text-warning">{recError}</p>
         )}
         {uploadNote && (
           <p className="mt-2 text-[11px] leading-relaxed text-brand-subtle-fg/80">{uploadNote}</p>
         )}
-        <p className="mt-1.5 text-[11px] leading-relaxed text-white/25">
+        <p className="mt-1.5 text-[11px] leading-relaxed text-fg-subtle">
           Stays on this device — teachers grade your written notes on the right.
         </p>
       </div>

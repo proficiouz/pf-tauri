@@ -13,7 +13,7 @@ type NavId = "dashboard" | "exams" | "history" | "profile" | "settings";
 function icon(path: ReactNode) {
   return (
     <svg
-      width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
       className="shrink-0"
     >
@@ -78,45 +78,54 @@ const NAV: Array<{ id: NavId; label: string; hint: string; icon: ReactNode }> = 
     icon: icon(
       <>
         <circle cx="12" cy="12" r="3" />
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82V9a1.65 1.65 0 0 0 1-1.51H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0 1.82-.33H9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
       </>,
     ),
   },
 ];
 
 /**
- * Collapsible desktop navigation rail: brand, nav items, collapse control.
- * No user card — Profile page is the single account destination.
+ * Website AppSidebar pattern: periwinkle field, 2px ink right border,
+ * pill nav — active item is an ink pill with a yellow icon. No user card —
+ * Profile page is the single account destination.
  */
 export default function Sidebar({ route, collapsed, onToggle, onNavigate }: Props) {
   return (
     <aside
-      className={`flex h-full shrink-0 flex-col border-r border-border bg-bg-subtle/80 backdrop-blur-xl transition-[width] duration-200 ease-out ${
-        collapsed ? "w-[64px]" : "w-60"
+      className={`flex h-full shrink-0 flex-col border-r-2 border-fg bg-bg transition-[width] duration-200 ease-out ${
+        collapsed ? "w-[76px]" : "w-64"
       }`}
     >
       {/* Brand */}
-      <div className={`flex items-center gap-2.5 px-4 pb-4 pt-5 ${collapsed ? "justify-center px-2" : ""}`}>
+      <div
+        className={`relative flex h-16 shrink-0 items-center border-b border-border ${
+          collapsed ? "justify-center px-2" : "gap-2.5 px-5"
+        }`}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-10 left-0 h-24 w-40 rounded-full bg-brand/10 blur-2xl"
+        />
         <img
-          src="/proficio-icon.png"
+          src="/brand/proficio-mark-navy.svg"
           alt="Proficio"
-          className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_0_18px_rgba(77,124,255,0.45)]"
+          className="relative h-9 w-9 shrink-0"
+          draggable={false}
         />
         {!collapsed && (
-          <div className="min-w-0 leading-tight">
-            <p className="truncate text-sm font-bold tracking-tight text-white">Proficio Exam</p>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-brand/70">student client</p>
+          <div className="relative min-w-0 leading-tight">
+            <p className="truncate text-lg font-extrabold tracking-tight text-fg">
+              Proficio<span className="text-highlight">.</span>
+            </p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-muted">
+              Exam client
+            </p>
           </div>
         )}
       </div>
 
       {/* Nav */}
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Main">
-        {!collapsed && (
-          <p className="px-2 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">
-            Menu
-          </p>
-        )}
+      <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Main">
         {NAV.map((item) => {
           const active = route === item.id;
           return (
@@ -125,50 +134,47 @@ export default function Sidebar({ route, collapsed, onToggle, onNavigate }: Prop
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={active ? "page" : undefined}
+              aria-label={collapsed ? `${item.label} — ${item.hint}` : undefined}
               title={collapsed ? `${item.label} — ${item.hint}` : undefined}
-              className={`group flex w-full items-center rounded-xl text-left transition ${
-                collapsed ? "justify-center px-2 py-2.5" : "gap-3 px-3 py-2.5"
+              className={`group relative flex w-full items-center gap-3 rounded-full px-3 py-2 text-left text-sm font-medium transition-all duration-200 ${
+                collapsed ? "justify-center px-2" : ""
               } ${
                 active
-                  ? "bg-brand-subtle text-brand-subtle-fg shadow-[inset_0_0_0_1px_rgba(77,124,255,0.35),0_0_20px_rgba(77,124,255,0.12)]"
-                  : "text-fg-muted hover:bg-surface-hover hover:text-fg"
+                  ? "bg-fg text-surface"
+                  : "text-fg-muted hover:translate-x-0.5 hover:bg-surface-hover hover:text-fg"
               }`}
             >
-              <span className={active ? "text-brand" : "text-fg-subtle group-hover:text-fg-muted"}>
+              <span
+                aria-hidden
+                className={`absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand transition-all duration-200 ${
+                  active ? "opacity-100" : "opacity-0 group-hover:opacity-40"
+                }`}
+              />
+              <span className={active ? "text-highlight" : "transition-transform duration-200 group-hover:scale-110"}>
                 {item.icon}
               </span>
-              {!collapsed && (
-                <>
-                  <span className="min-w-0 flex-1 leading-tight">
-                    <span className="block truncate text-[13px] font-semibold">{item.label}</span>
-                    <span className="block truncate text-[11px] text-white/35">{item.hint}</span>
-                  </span>
-                  {active && <span className="h-5 w-1 shrink-0 rounded-full bg-brand" />}
-                </>
-              )}
+              {!collapsed && <span className="truncate">{item.label}</span>}
             </button>
           );
         })}
       </nav>
 
-      {/* Collapse control — replaces former user card */}
-      <div className="border-t border-border p-3">
+      {/* Footer: collapse control */}
+      <div className={`flex shrink-0 items-center gap-2 border-t border-border py-3 ${collapsed ? "justify-center px-2" : "justify-between px-5"}`}>
+        {!collapsed && (
+          <p className="truncate text-xs text-fg-subtle">Proficio Exam</p>
+        )}
         <button
           type="button"
           onClick={onToggle}
+          aria-expanded={!collapsed}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={collapsed ? "Expand" : "Collapse"}
-          className="grid h-9 w-full place-items-center rounded-xl border border-border bg-surface text-fg-muted transition hover:bg-surface-hover hover:text-fg"
+          className="grid h-8 w-8 place-items-center rounded-full text-fg-muted transition hover:bg-surface-hover hover:text-fg"
         >
-          {collapsed ? (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-          ) : (
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-          )}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {collapsed ? <path d="m9 18 6-6-6-6" /> : <path d="m15 18-6-6 6-6" />}
+          </svg>
         </button>
       </div>
     </aside>

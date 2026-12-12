@@ -30,6 +30,10 @@ function ScoreRing({ score, max }: { score: number; max: number | null }) {
   const pct = max && max > 0 ? Math.min(1, score / max) : null;
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(score);
+      return;
+    }
     let frame = 0;
     const t0 = performance.now();
     const tick = (t: number) => {
@@ -46,7 +50,7 @@ function ScoreRing({ score, max }: { score: number; max: number | null }) {
   return (
     <div className="relative mx-auto h-36 w-36">
       <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90">
-        <circle cx="64" cy="64" r={R} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="12" />
+        <circle cx="64" cy="64" r={R} fill="none" stroke="#dfe6ff" strokeWidth="12" />
         {pct != null && (
           <circle
             cx="64" cy="64" r={R} fill="none"
@@ -56,15 +60,15 @@ function ScoreRing({ score, max }: { score: number; max: number | null }) {
         )}
         <defs>
           <linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#4D7CFF" />
-            <stop offset="100%" stopColor="#4cc9f0" />
+            <stop offset="0%" stopColor="#2438c8" />
+            <stop offset="100%" stopColor="#ffe44d" />
           </linearGradient>
         </defs>
       </svg>
       <div className="absolute inset-0 grid place-items-center">
         <div className="text-center">
-          <p className="text-3xl font-black text-white">{shown}</p>
-          {max != null && <p className="text-[11px] text-white/40">/ {max} pts</p>}
+          <p className="text-3xl font-black text-fg">{shown}</p>
+          {max != null && <p className="text-[11px] text-fg-subtle">/ {max} pts</p>}
         </div>
       </div>
     </div>
@@ -89,19 +93,19 @@ export default function Result({ testTitle, autoScore, maxScore, attemptId, mock
           <div className="card rounded-2xl p-6 text-center">
             {band != null ? (
               <>
-                <p className="text-5xl font-black text-white tabular-nums">{band.toFixed(multilevel ? 2 : 1)}</p>
-                <p className="mt-2 text-sm font-semibold text-white">
+                <p className="text-5xl font-black text-fg tabular-nums">{band.toFixed(multilevel ? 2 : 1)}</p>
+                <p className="mt-2 text-sm font-semibold text-fg">
                   {multilevel ? 'Estimated Multilevel Result /75' : `${MOCK_SKILL_LABEL[mock.skill]} band`}
                 </p>
                 {mock.cefrLevel && (
-                  <p className="mt-1 text-xs text-white/40">CEFR level: {mock.cefrLevel}</p>
+                  <p className="mt-1 text-xs text-fg-subtle">CEFR level: {mock.cefrLevel}</p>
                 )}
               </>
             ) : (
               <>
                 <p className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand/10 text-2xl ring-1 ring-brand/30">📨</p>
-                <p className="mt-3 text-sm font-semibold text-white">Submitted for grading</p>
-                <p className="mt-1 text-xs text-white/40">
+                <p className="mt-3 text-sm font-semibold text-fg">Submitted for grading</p>
+                <p className="mt-1 text-xs text-fg-subtle">
                   {multilevel ? 'Writing and Speaking await teacher review. Check History for your estimated scores.' : `${MOCK_SKILL_LABEL[mock.skill]} answers are with your teacher now. Check History for the final band.`}
                 </p>
               </>
@@ -110,8 +114,8 @@ export default function Result({ testTitle, autoScore, maxScore, attemptId, mock
           </div>
 
           <div className="card rounded-2xl p-6">
-            <h2 className="text-sm font-bold text-white">What's next?</h2>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-white/50">
+            <h2 className="text-sm font-bold text-fg">What's next?</h2>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-fg-muted">
               <li className="flex gap-2">
                 <span className="text-brand">→</span>
                 Pick another section from the exam to keep going.
@@ -125,7 +129,7 @@ export default function Result({ testTitle, autoScore, maxScore, attemptId, mock
               <button onClick={onBack} className="btn-brand rounded-xl px-4 py-2.5 text-sm font-bold">
                 More sections
               </button>
-              <button onClick={onHistory} className="btn-ghost rounded-xl px-4 py-2.5 text-sm text-white">
+              <button onClick={onHistory} className="btn-ghost rounded-xl px-4 py-2.5 text-sm text-fg">
                 View history
               </button>
             </div>
@@ -148,16 +152,16 @@ export default function Result({ testTitle, autoScore, maxScore, attemptId, mock
           {hasScore ? (
             <>
               <ScoreRing score={autoScore} max={maxScore ?? null} />
-              <p className="mt-3 text-sm font-semibold text-white">Auto score (listening / reading)</p>
-              <p className="mt-1 text-xs text-white/40">
+              <p className="mt-3 text-sm font-semibold text-fg">Auto score (listening / reading)</p>
+              <p className="mt-1 text-xs text-fg-subtle">
                 Writing & speaking need manual grading — the final total appears in History.
               </p>
             </>
           ) : (
             <>
               <p className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-brand/10 text-2xl ring-1 ring-brand/30">📨</p>
-              <p className="mt-3 text-sm font-semibold text-white">Submitted for grading</p>
-              <p className="mt-1 text-xs text-white/40">
+              <p className="mt-3 text-sm font-semibold text-fg">Submitted for grading</p>
+              <p className="mt-1 text-xs text-fg-subtle">
                 Writing / speaking answers are with your teacher now. Check History for the final score.
               </p>
             </>
@@ -165,8 +169,8 @@ export default function Result({ testTitle, autoScore, maxScore, attemptId, mock
         </div>
 
         <div className="card rounded-2xl p-6">
-          <h2 className="text-sm font-bold text-white">What's next?</h2>
-          <ul className="mt-3 space-y-2 text-xs leading-relaxed text-white/50">
+          <h2 className="text-sm font-bold text-fg">What's next?</h2>
+          <ul className="mt-3 space-y-2 text-xs leading-relaxed text-fg-muted">
             <li className="flex gap-2">
               <span className="text-brand">→</span>
               Review each answer below — find where it came from in the material.
@@ -184,7 +188,7 @@ export default function Result({ testTitle, autoScore, maxScore, attemptId, mock
             <button onClick={onHistory} className="btn-brand rounded-xl px-4 py-2.5 text-sm font-bold">
               View history
             </button>
-            <button onClick={onBack} className="btn-ghost rounded-xl px-4 py-2.5 text-sm text-white">
+            <button onClick={onBack} className="btn-ghost rounded-xl px-4 py-2.5 text-sm text-fg">
               Back to exams
             </button>
           </div>
@@ -193,8 +197,8 @@ export default function Result({ testTitle, autoScore, maxScore, attemptId, mock
 
       {attemptId && (
         <div className="card mt-3 rounded-2xl p-6">
-          <h2 className="text-sm font-bold text-white">Answer review — locate & explain</h2>
-          <p className="mt-1 text-xs text-white/40">
+          <h2 className="text-sm font-bold text-fg">Answer review — locate & explain</h2>
+          <p className="mt-1 text-xs text-fg-subtle">
             Green ✓ means auto-marked correct, red ✕ means wrong. Open ⌖ Locate to see the passage lines behind each answer.
           </p>
           <div className="mt-4">

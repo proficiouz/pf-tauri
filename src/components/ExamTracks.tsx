@@ -7,14 +7,15 @@ export function usePrograms() { return useQuery({ queryKey: ['exam-programs'], q
 export function ExamTracks() {
   const state = usePrograms(); const qc = useQueryClient();
   const save = useMutation({ mutationFn: (program: 'IELTS' | 'MULTILEVEL') => patch('/exam-programs/mine', { program }), onSuccess: () => qc.invalidateQueries({ queryKey: ['exam-programs'] }) });
-  return <div className="card my-4 rounded-2xl p-4"><h2 className="font-bold">My Exam Track</h2>
-    {state.isPending ? <p role="status">Loading tracks…</p> : state.data ? <div className="mt-3 grid gap-3 sm:grid-cols-2">{(['IELTS','MULTILEVEL'] as const).map((program) => {
+  return <div className="card my-4 p-4"><h2 className="font-bold text-fg">My Exam Track</h2>
+    {state.isPending ? <p role="status" className="mt-2 text-sm text-fg-muted">Loading tracks…</p> : state.data ? <div className="mt-3 grid gap-3 sm:grid-cols-2">{(['IELTS','MULTILEVEL'] as const).map((program) => {
       const enabled = state.data.availablePrograms.includes(program);
-      return <button key={program} type="button" className="rounded-lg border border-white/20 p-3 text-left disabled:opacity-50" aria-pressed={state.data.activeProgram === program} disabled={!enabled || save.isPending} onClick={() => save.mutate(program)}>
-        <strong>{program}</strong><p className="text-xs">{program === 'MULTILEVEL' ? 'Uzbekistan CEFR B1/B2/C1' : 'Academic / General IELTS'}</p>
-        <p className="text-xs">{enabled ? state.data.activeProgram === program ? 'Active track' : 'Enrolled' : 'Locked — not enrolled'}</p>
+      const active = state.data.activeProgram === program;
+      return <button key={program} type="button" className={`rounded-2xl border-2 p-3.5 text-left transition disabled:opacity-50 ${active ? 'border-fg bg-brand-subtle shadow-[3px_3px_0_var(--fg)]' : 'border-border bg-surface hover:border-fg'}`} aria-pressed={active} disabled={!enabled || save.isPending} onClick={() => save.mutate(program)}>
+        <strong className="text-fg">{program}</strong><p className="mt-0.5 text-xs text-fg-muted">{program === 'MULTILEVEL' ? 'Uzbekistan CEFR B1/B2/C1' : 'Academic / General IELTS'}</p>
+        <p className={`mt-1 text-xs font-semibold ${!enabled ? 'text-warning' : active ? 'text-brand-subtle-fg' : 'text-fg-subtle'}`}>{enabled ? active ? 'Active track' : 'Enrolled' : 'Locked — not enrolled'}</p>
       </button>;
-    })}</div> : <p role="alert">Could not load tracks.</p>}
-    {save.isError && <p role="alert">Could not switch tracks.</p>}
+    })}</div> : <p role="alert" className="mt-2 text-sm text-danger">Could not load tracks.</p>}
+    {save.isError && <p role="alert" className="mt-2 text-sm text-danger">Could not switch tracks.</p>}
   </div>;
 }

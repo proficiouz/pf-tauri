@@ -3,16 +3,16 @@ import { clearSession, login } from "@/lib/api";
 
 type Props = {
   open: boolean;
-  phone: string | null;
+  email: string | null;
   onDone: () => void;
 };
 
 /**
  * Mid-exam re-login: shown OVER the attempt when the session definitively
- * expired (answers + queue stay intact). Phone is prefilled; a successful
+ * expired (answers + queue stay intact). Email is prefilled; a successful
  * password sign-in resumes the same attempt in place — never navigates away.
  */
-export default function ReauthModal({ open, phone, onDone }: Props) {
+export default function ReauthModal({ open, email, onDone }: Props) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,12 +20,18 @@ export default function ReauthModal({ open, phone, onDone }: Props) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!phone || !password || busy) return;
+    if (!email || !password || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const session = await login(phone, password);
+      const session = await login(email, password);
       const role = String(session.user?.role ?? "");
+      if (session.user?.emailVerified === false) {
+        await clearSession();
+        setError("Please verify your email in the browser first, then return and sign in again.");
+        setBusy(false);
+        return;
+      }
       if (role !== "student" || !session.user?.id) {
         await clearSession();
         setError(role !== "student" ? "This app is for students only." : "Sign-in failed. Please try again.");
@@ -55,8 +61,8 @@ export default function ReauthModal({ open, phone, onDone }: Props) {
           Your answers are safe and queued. Sign in again to keep going — the exam stays exactly where it was.
         </p>
         <label className="mt-3 block text-xs font-semibold">
-          Phone
-          <input value={phone ?? ""} disabled aria-label="Phone number" className="exam-input mt-1" />
+          Email
+          <input value={email ?? ""} disabled aria-label="Email address" className="exam-input mt-1" />
         </label>
         <label className="mt-2 block text-xs font-semibold">
           Password

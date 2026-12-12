@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { API_BASE_URL, clearSession, isApiMisconfigured, login, normalizePhone } from "@/lib/api";
+import { API_BASE_URL, clearSession, isApiMisconfigured, login, normalizeEmail } from "@/lib/api";
 import {
   buildAuthorizeUrl,
   clearBrowserLoginState,
@@ -9,21 +9,24 @@ import {
   openInBrowser,
   parseAuthCallbackUrl,
   exchangeCode,
+  isTauriRuntime,
   readBrowserLoginState,
   readInitialDeepLink,
   type BrowserLoginState,
 } from "@/lib/oauth";
 
 type Props = {
-  onLogin: (student: { id: string; name: string | null; phone: string | null }) => void;
+  onLogin: (student: { id: string; name: string | null; email: string | null }) => void;
 };
 
 type Busy = "idle" | "browser" | "password" | "exchange";
 
+const LEGAL_CONSENT_KEY = "proficio.legalConsent";
+const LEGAL_VERSION = "v1";
+
 export default function Login({ onLogin }: Props) {
-  // Country code is pre-written so the number always reaches the backend
-  // in international format.
-  const [phone, setPhone] = useState("+998 ");
+  // Email is the sole login identity (phone auth removed).
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<Busy>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -31,6 +34,26 @@ export default function Login({ onLogin }: Props) {
   // Presentation-only view state: OAuth-first, manual form hidden until asked.
   const [mode, setMode] = useState<"oauth" | "manual">("oauth");
   const [showPw, setShowPw] = useState(false);
+  // Legal consent: both sign-in paths stay disabled until ticked. Acceptance
+  // of the current version is remembered on this device (key bump = re-ask).
+  const [agreed, setAgreed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LEGAL_CONSENT_KEY) === LEGAL_VERSION;
+    } catch {
+      return false;
+    }
+  });
+  const [legalSection, setLegalSection] = useState<"terms" | "privacy" | null>(null);
+
+  function handleToggleAgreed(next: boolean) {
+    setAgreed(next);
+    try {
+      if (next) localStorage.setItem(LEGAL_CONSENT_KEY, LEGAL_VERSION);
+      else localStorage.removeItem(LEGAL_CONSENT_KEY);
+    } catch {
+      /* private mode — session-only smoke */
+    }
+  }
 
   const pendingRef = useRef<BrowserLoginState | null>(null);
   const onLoginRef = useRef(onLogin);
@@ -94,11 +117,19 @@ export default function Login({ onLogin }: Props) {
         typeof (session.user as unknown as { name?: unknown })?.name === "string"
           ? ((session.user as unknown as { name: string }).name as string)
           : null;
-      const phone =
-        typeof (session.user as unknown as { phone?: unknown })?.phone === "string"
-          ? ((session.user as unknown as { phone: string }).phone as string)
+      const userEmail =
+        typeof (session.user as unknown as { email?: unknown })?.email === "string"
+          ? ((session.user as unknown as { email: string }).email as string)
           : null;
-      onLoginRef.current({ id, name, phone });
+      // Verified-email gate: an unverified account gets 403 on app routes —
+      // fail closed here with a clear message instead of a broken dashboard loop.
+      if ((session.user as unknown as { emailVerified?: unknown })?.emailVerified === false) {
+        await clearSession();
+        setError("Please verify your email in the browser first, then sign in again.");
+        setBusy("idle");
+        return;
+      }
+      onLoginRef.current({ id, name, email: userEmail });
     } catch (e) {
       setError(friendlyExchangeError(e));
       setBusy("idle");
@@ -129,7 +160,9 @@ export default function Login({ onLogin }: Props) {
         else unlistens.push(u);
       })
       .catch(() => {
-        if (!dead) setError("Deep-link plugin unavailable — please sign in manually instead.");
+        // In plain-browser dev there is no deep-link plugin by design —
+        // only surface this inside the real Tauri app.
+        if (!dead && isTauriRuntime()) setError("Deep-link plugin unavailable — please sign in manually instead.");
       });
     // Second-instance argv forwarded by Rust as `single-instance` event.
     listenSingleInstance(onUrl)
@@ -162,6 +195,10 @@ export default function Login({ onLogin }: Props) {
   }, []);
 
   async function handleBrowser() {
+    if (!agreed) {
+      setError("Please tick the box to agree to the Terms of Service and Privacy Policy.");
+      return;
+    }
     setBusy("browser");
     setError(null);
     let s: BrowserLoginState;
@@ -200,17 +237,20 @@ export default function Login({ onLogin }: Props) {
 
   async function handlePassword(e: React.FormEvent) {
     e.preventDefault();
-    // Same normalization as the web form: "+998 90 123 45 67",
-    // "90 123 45 67" and "998901234567" all reach the backend alike.
-    const normalizedPhone = normalizePhone(phone);
-    if (phone.replace(/\D/g, "").length < 9 || !password) {
-      setError("Enter your full phone number and password.");
+    if (!agreed) {
+      setError("Please tick the box to agree to the Terms of Service and Privacy Policy.");
+      return;
+    }
+    // Same normalization as the web form: trim + lowercase.
+    const normalizedEmail = normalizeEmail(email);
+    if (!normalizedEmail.includes("@") || !password) {
+      setError("Enter your email and password.");
       return;
     }
     setBusy("password");
     setError(null);
     try {
-      const session = await login(normalizedPhone, password);
+      const session = await login(normalizedEmail, password);
       // Fail-closed: missing/unknown role must NOT default to student.
       const role = String(session.user?.role ?? "");
       if (role !== "student") {
@@ -225,7 +265,14 @@ export default function Login({ onLogin }: Props) {
         setBusy("idle");
         return;
       }
-      onLogin({ id: session.user.id, name: session.user.name ?? null, phone: session.user.phone ?? null });
+      // Verified-email gate (see callback path): fail closed with guidance.
+      if (session.user.emailVerified === false) {
+        await clearSession();
+        setError("Please verify your email in the browser first, then sign in again.");
+        setBusy("idle");
+        return;
+      }
+      onLogin({ id: session.user.id, name: session.user.name ?? null, email: session.user.email ?? null });
     } catch (err) {
       const apiErr = err as { code?: string; message?: string; status?: number } | null;
       const base =
@@ -235,11 +282,11 @@ export default function Login({ onLogin }: Props) {
             : apiErr.message
           : err instanceof Error
             ? err.message
-            : "Login failed. Check phone/password.";
-      // On a credentials rejection show the exact number that was tried, so a
-      // formatting mismatch is visible instead of a mystery 401.
+            : "Login failed. Check email/password.";
+      // On a credentials rejection show the exact address that was tried, so a
+      // typo is visible instead of a mystery 401.
       const msg =
-        apiErr?.status === 401 ? `${base} — tried «${normalizedPhone}».` : base;
+        apiErr?.status === 401 ? `${base} — tried «${normalizedEmail}».` : base;
       setError(msg);
       setBusy("idle");
     }
@@ -250,51 +297,32 @@ export default function Login({ onLogin }: Props) {
   const pwBusy = busy === "password" || busy === "exchange";
 
   return (
-    <section className="mx-auto w-full max-w-[440px]">
+    <section className="mx-auto w-full">
       {isApiMisconfigured() && (
         <p
           role="alert"
-          className="mb-3 rounded-2xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-xs leading-relaxed text-red-200"
+          className="mb-3 rounded-2xl border border-danger-border bg-danger-bg px-4 py-3 text-xs leading-relaxed text-danger"
         >
           This app was built without a backend address and points at localhost ({API_BASE_URL}).
           You will not be able to sign in — ask your administrator for a correct install.
         </p>
       )}
-      <div className="card rounded-3xl p-8 shadow-[0_24px_80px_rgba(0,0,0,0.55)] sm:p-10">
-        {/* Brand header */}
-        <div className="flex items-center gap-3">
-          <img
-            src="/proficio-icon.png"
-            alt="Proficio"
-            className="h-11 w-11 shrink-0 object-contain drop-shadow-[0_0_22px_rgba(77,124,255,0.5)]"
-          />
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-[19px] font-bold tracking-tight text-white">Proficio Exam</p>
-            <p className="text-[10px] uppercase tracking-[0.16em] text-white/40">
-              Student lockdown client
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-white/35">
-            <Icon size={13}>
-              <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-              <path d="m9 12 2 2 4-4" />
-            </Icon>
-            Secure Access
-          </div>
-        </div>
+      {/* Website auth card: paper, 2px ink border, hard offset shadow */}
+      <div className="card card-ink bg-surface p-7 shadow-[7px_7px_0_#0a1030] sm:p-10">
+        <img src="/brand/proficio-mark-blue.svg" alt="Proficio" className="h-10 w-10 shrink-0" draggable={false} />
 
         {mode === "oauth" ? (
           <div key="oauth" className="animate-view">
-            <h2 className="mt-10 text-[32px] font-bold leading-[1.15] tracking-tight text-white">
-              Log in <span className="text-gradient-brand">to&nbsp;continue</span>
+            <h2 className="mt-8 text-3xl font-extrabold leading-[1.1] tracking-[-0.04em] text-fg sm:text-4xl">
+              Log in <span className="text-brand">to&nbsp;continue</span>
             </h2>
-            <p className="mt-2 text-sm text-white/50">Open the link in your browser to sign in.</p>
+            <p className="mt-2 text-sm text-fg-muted">Open the link in your browser to sign in.</p>
 
             {oauthActive ? (
               <div className="mt-6">
                 {busy === "exchange" ? (
-                  <p className="flex items-center gap-2.5 text-[13px] font-medium text-brand" role="status">
-                    <span className="grid h-5 w-5 place-items-center rounded-full bg-brand/15 ring-1 ring-brand/40">
+                  <p className="flex items-center gap-2.5 text-[13px] font-medium text-success" role="status">
+                    <span className="grid h-5 w-5 place-items-center rounded-full bg-success-bg ring-1 ring-success-border">
                       <Icon size={12}>
                         <path d="M20 6 9 17l-5-5" />
                       </Icon>
@@ -302,7 +330,7 @@ export default function Login({ onLogin }: Props) {
                     Login successful
                   </p>
                 ) : (
-                  <p className="flex items-center gap-2.5 text-[13px] text-white/60" role="status">
+                  <p className="flex items-center gap-2.5 text-[13px] text-fg-muted" role="status">
                     <span className="relative flex h-2 w-2">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-60" />
                       <span className="relative inline-flex h-2 w-2 rounded-full bg-brand" />
@@ -316,18 +344,21 @@ export default function Login({ onLogin }: Props) {
                 <button
                   type="button"
                   onClick={cancelBrowser}
-                  className="mt-4 w-full text-center text-xs text-white/40 transition hover:text-white/70"
+                  className="mt-4 w-full text-center text-xs text-fg-subtle transition hover:text-fg-muted"
                 >
                   Cancel
                 </button>
               </div>
             ) : (
               <div className="mt-6">
+                <div className="mb-4">
+                  <LegalConsent checked={agreed} onToggle={handleToggleAgreed} onOpen={setLegalSection} />
+                </div>
                 <button
                   type="button"
                   onClick={() => void handleBrowser()}
-                  disabled={busy !== "idle"}
-                  className="btn-brand flex h-[54px] w-full items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold disabled:opacity-60"
+                  disabled={busy !== "idle" || !agreed}
+                  className="btn-brand flex h-[54px] w-full items-center justify-center gap-2 px-4 text-[15px] font-semibold disabled:opacity-60"
                 >
                   <Icon size={17}>
                     <circle cx="12" cy="12" r="10" />
@@ -351,7 +382,7 @@ export default function Login({ onLogin }: Props) {
                   setError(null);
                   setMode("manual");
                 }}
-                className="text-[13px] font-medium text-white/45 transition hover:text-brand"
+                className="text-[13px] font-medium text-fg-subtle transition hover:text-brand"
               >
                 Sign in manually →
               </button>
@@ -366,7 +397,7 @@ export default function Login({ onLogin }: Props) {
                 setError(null);
                 setMode("oauth");
               }}
-              className="mt-8 inline-flex items-center gap-1.5 text-[13px] font-medium text-white/45 transition hover:text-white"
+              className="mt-8 inline-flex items-center gap-1.5 text-[13px] font-medium text-fg-subtle transition hover:text-fg"
             >
               <Icon size={15}>
                 <path d="m12 19-7-7 7-7" />
@@ -374,40 +405,40 @@ export default function Login({ onLogin }: Props) {
               </Icon>
               Back
             </button>
-            <h2 className="mt-3 text-2xl font-bold tracking-tight text-white">Login manually</h2>
-            <p className="mt-1.5 text-sm text-white/50">Enter your account details.</p>
+            <h2 className="mt-3 text-2xl font-bold tracking-tight text-fg">Login manually</h2>
+            <p className="mt-1.5 text-sm text-fg-muted">Enter your account details.</p>
 
             <form onSubmit={handlePassword} className="mt-6 space-y-3">
               <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/35">
+                <label htmlFor="login-email" className="sr-only">Email address</label>
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-subtle">
                   <Icon>
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                    <path d="m22 7-10 6L2 7" />
                   </Icon>
                 </span>
                 <input
-                  value={phone}
-                  onChange={(e) => {
-                    // Keep the pre-written +998 prefix: if the user wipes the
-                    // field, restore the prefix instead of leaving it empty.
-                    const v = e.target.value;
-                    setPhone(v.startsWith("+998") ? v : "+998 ");
-                  }}
-                  placeholder="+998 90 123 45 67"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  aria-label="Phone number"
+                  id="login-email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  inputMode="email"
+                  autoComplete="email"
+                  aria-label="Email address"
                   disabled={pwBusy}
-                  className="field h-[52px] w-full rounded-xl pl-10 pr-4 text-[15px] disabled:opacity-60"
+                  className="field h-[52px] w-full pl-10 pr-4 text-[15px] disabled:opacity-60"
                 />
               </div>
               <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/35">
+                <label htmlFor="login-password" className="sr-only">Password</label>
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-subtle">
                   <Icon>
                     <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
                     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                   </Icon>
                 </span>
                 <input
+                  id="login-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
@@ -415,7 +446,7 @@ export default function Login({ onLogin }: Props) {
                   autoComplete="current-password"
                   aria-label="Password"
                   disabled={pwBusy}
-                  className="field h-[52px] w-full rounded-xl pl-10 pr-12 text-[15px] disabled:opacity-60"
+                  className="field h-[52px] w-full pl-10 pr-12 text-[15px] disabled:opacity-60"
                 />
                 <button
                   type="button"
@@ -423,7 +454,7 @@ export default function Login({ onLogin }: Props) {
                   title={showPw ? "Hide password" : "Show password"}
                   aria-label={showPw ? "Hide password" : "Show password"}
                   aria-pressed={showPw}
-                  className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-white/40 transition hover:bg-white/5 hover:text-white"
+                  className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-fg-subtle transition hover:bg-bg-subtle hover:text-fg"
                 >
                   {showPw ? (
                     <Icon>
@@ -443,17 +474,19 @@ export default function Login({ onLogin }: Props) {
 
               {error && <InlineError message={error} />}
 
+              <LegalConsent checked={agreed} onToggle={handleToggleAgreed} onOpen={setLegalSection} />
+
               <div className="pt-1">
                 <button
                   type="submit"
-                  disabled={pwBusy}
-                  className="btn-brand flex h-[52px] w-full items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold disabled:opacity-60"
+                  disabled={pwBusy || !agreed}
+                  className="btn-brand flex h-[52px] w-full items-center justify-center gap-2 px-4 text-[15px] font-semibold disabled:opacity-60"
                 >
                   {pwBusy ? (
                     <>
                       <span
                         aria-hidden="true"
-                        className="h-4 w-4 animate-spin rounded-full border-2 border-black/25 border-t-black"
+                        className="h-4 w-4 animate-spin rounded-full border-2 border-fg/25 border-t-fg"
                       />
                       Signing in…
                     </>
@@ -472,14 +505,217 @@ export default function Login({ onLogin }: Props) {
           </div>
         )}
       </div>
-      <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-white/30">
-        <Icon size={12}>
-          <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-        </Icon>
-        Your connection is secure.
-      </p>
+      <LegalModal
+        section={legalSection}
+        onClose={() => setLegalSection(null)}
+        onSection={setLegalSection}
+      />
     </section>
+  );
+}
+
+type LegalSection = "terms" | "privacy";
+
+const TERMS_DOC: ReadonlyArray<readonly [string, string]> = [
+  [
+    "Your account",
+    "Proficio Exam is for students of centres that use Proficio. Keep your sign-in details private — you are responsible for activity under your account. Tell your centre as soon as you suspect misuse.",
+  ],
+  [
+    "Exams and integrity",
+    "Exam timers and deadlines are set by the server. Answer every exam with your own work; use external aids only where the exam instructions explicitly allow them. Your teachers may review your answers, speaking recordings and any integrity events your centre's policy records when grading. Attempting to tamper with the app, timers or submissions may invalidate your results.",
+  ],
+  [
+    "Your submissions",
+    "Answers and recordings you submit are stored on Proficio servers so your centre can grade them and show your results. They remain yours; you give your centre permission to use them for teaching and assessment.",
+  ],
+  [
+    "The app and updates",
+    "Proficio Exam may update automatically so that exams run consistently for everyone. Exam rules themselves are set by your centre.",
+  ],
+  [
+    "Availability",
+    "We work to keep the service available, but exams depend on your connection and your centre's systems. If something fails mid-exam, answers queued on this device are kept locally and synced when possible.",
+  ],
+];
+
+const PRIVACY_DOC: ReadonlyArray<readonly [string, string]> = [
+  [
+    "What we collect",
+    "Account data (name, email), exam data (answers, speaking recordings, scores, timestamps), a device identifier used to keep you signed in, and technical data such as the app version and diagnostic logs stored on this device.",
+  ],
+  [
+    "Why we use it",
+    "To sign you in, deliver and grade exams, build your results history, protect exam integrity, and fix problems or provide support.",
+  ],
+  [
+    "Who sees it",
+    "Your teachers and administrators at your centre. We do not sell personal data.",
+  ],
+  [
+    "Storage and retention",
+    "Your data is stored on Proficio servers; your sign-in session is kept on this device only. Data is retained according to your centre's policy.",
+  ],
+  [
+    "Your rights",
+    "You may ask your centre at any time to see, correct or delete your personal data. Withdrawing consent may prevent you from taking exams in this app.",
+  ],
+];
+
+/**
+ * Consent tick-box: the student explicitly agrees to the Terms of Service
+ * and Privacy Policy (readable in-app via LegalModal) before either
+ * sign-in path unlocks. Acceptance of LEGAL_VERSION is remembered on
+ * this device; bumping the version re-asks.
+ */
+function LegalConsent({
+  checked,
+  onToggle,
+  onOpen,
+}: {
+  checked: boolean;
+  onToggle: (next: boolean) => void;
+  onOpen: (section: LegalSection) => void;
+}) {
+  return (
+    <div className="flex items-start gap-2.5">
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={checked}
+        aria-label="Agree to the Terms of Service and Privacy Policy"
+        onClick={() => onToggle(!checked)}
+        className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-[6px] border-2 border-fg transition ${
+          checked ? "bg-fg" : "bg-surface hover:bg-surface-hover"
+        }`}
+      >
+        {checked && (
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="text-highlight"
+            aria-hidden="true"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        )}
+      </button>
+      <p className="text-left text-[12.5px] leading-relaxed text-fg-muted">
+        I agree to the{" "}
+        <button
+          type="button"
+          onClick={() => onOpen("terms")}
+          className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 transition hover:text-brand-hover"
+        >
+          Terms of Service
+        </button>{" "}
+        and{" "}
+        <button
+          type="button"
+          onClick={() => onOpen("privacy")}
+          className="font-semibold text-brand underline decoration-brand/40 underline-offset-2 transition hover:text-brand-hover"
+        >
+          Privacy Policy
+        </button>
+        , and understand my exam activity is processed to run and grade my exams.
+      </p>
+    </div>
+  );
+}
+
+/** Readable legal documents — in-app modal, switchable Terms/Privacy tabs. */
+function LegalModal({
+  section,
+  onClose,
+  onSection,
+}: {
+  section: LegalSection | null;
+  onClose: () => void;
+  onSection: (section: LegalSection) => void;
+}) {
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!section) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [section, onClose]);
+
+  if (!section) return null;
+  const doc = section === "terms" ? TERMS_DOC : PRIVACY_DOC;
+  const title = section === "terms" ? "Terms of Service" : "Privacy Policy";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="legal-title"
+    >
+      <div className="absolute inset-0 bg-fg/40" aria-hidden="true" onClick={onClose} />
+      <div className="card card-ink relative flex max-h-[84vh] w-full max-w-[560px] flex-col bg-surface shadow-[6px_6px_0_rgba(10,16,48,0.9)]">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-6 py-4">
+          <h2 id="legal-title" className="text-base font-bold tracking-tight text-fg">
+            {title}
+          </h2>
+          <div className="flex rounded-full border-2 border-fg p-0.5" role="tablist" aria-label="Legal documents">
+            {(["terms", "privacy"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                role="tab"
+                aria-selected={section === s}
+                onClick={() => onSection(s)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                  section === s ? "bg-fg text-surface" : "text-fg-muted hover:text-fg"
+                }`}
+              >
+                {s === "terms" ? "Terms" : "Privacy"}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex-1 overflow-y-auto px-6 py-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">
+            Proficio Exam · Version 1.0
+          </p>
+          {doc.map(([heading, body]) => (
+            <div key={heading} className="mt-4 first:mt-3">
+              <h3 className="mb-1.5 text-sm font-bold text-fg">{heading}</h3>
+              <p className="text-[13px] leading-relaxed text-fg-muted">{body}</p>
+            </div>
+          ))}
+        </div>
+        <div className="shrink-0 border-t border-border px-6 py-4">
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            className="btn-brand w-full px-4 py-2.5 text-sm font-bold"
+          >
+            I understand
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -506,7 +742,7 @@ function InlineError({ message }: { message: string }) {
   return (
     <p
       role="alert"
-      className="mt-3 flex items-start gap-2 rounded-xl border border-red-500/25 bg-red-500/[0.07] px-3 py-2 text-xs leading-relaxed text-red-300"
+      className="mt-3 flex items-start gap-2 rounded-xl border border-danger-border bg-danger-bg px-3 py-2 text-xs leading-relaxed text-danger"
     >
       <span className="mt-px shrink-0">
         <Icon size={14}>
@@ -534,7 +770,7 @@ function friendlyExchangeError(e: unknown): string {
       ? ((e as { status?: unknown }).status as number | undefined)
       : undefined;
   if (status === 404 || code === "HTTP_404") {
-    return "Browser sign-in is unavailable right now. Please sign in with phone and password instead.";
+    return "Browser sign-in is unavailable right now. Please sign in with email and password instead.";
   }
   if (code === "INVALID_DESKTOP_CODE") return "Invalid code. Start browser login again.";
   if (code === "INVALID_REDIRECT") return "App/Server redirect mismatch. Update both to proficio-exam://auth/callback.";

@@ -19,7 +19,10 @@
     {
       "identifier": "opener:allow-open-url",
       "allow": [
-        { "url": "https://**" },
+        { "url": "https://proficio.uz/**" },
+        { "url": "https://api.proficio.uz/**" },
+        { "url": "https://direct-api.proficio.uz/**" },
+        { "url": "https://github.com/proficiouz/pf-tauri/releases/**" },
         { "url": "http://localhost:**" },
         { "url": "http://127.0.0.1:**" }
       ]

@@ -4,7 +4,7 @@
  * Flow:
  * 1. Desktop creates state + PKCE verifier, opens SYSTEM BROWSER to
  *    `${WEB_URL}/oauth/desktop?device=...&state=...&code_challenge=...&code_challenge_method=S256&redirect=proficio-exam://auth/callback`
- * 2. Student logs in on the web (phone+password, existing backend session).
+ * 2. Student logs in on the web (email+password, existing backend session).
  * 3. Student approves -> web calls `POST /auth/desktop/authorize`, then
  *    redirects to `proficio-exam://auth/callback?code=...&state=...`
  *    (or shows the code for manual paste when the deep link misses).
@@ -18,6 +18,7 @@
  */
 
 import { post, setSession } from "./api";
+import { AuthSessionSchema, parseOrThrow } from "./schemas";
 import { ensureDeviceId } from "./session";
 import { isSafeHttpUrl, secureGetItemAsync, secureRemoveItemAsync, secureSetItemAsync } from "./secure-storage";
 
@@ -177,7 +178,7 @@ export async function buildAuthorizeUrl(s: BrowserLoginState): Promise<string> {
   return `${base}/oauth/desktop?${q.toString()}`;
 }
 
-function isTauriRuntime(): boolean {
+export function isTauriRuntime(): boolean {
   try {
     return (
       typeof window !== "undefined" &&
@@ -248,11 +249,12 @@ export interface DesktopExchangeResponse {
 }
 
 export async function exchangeCode(code: string, verifier: string, deviceId: string) {
-  const session = await post<DesktopExchangeResponse>(
+  const raw = await post<unknown>(
     "/auth/desktop/exchange",
     { code, verifier, deviceId },
     { token: null },
   );
+  const session = parseOrThrow("desktop-exchange", AuthSessionSchema, raw) as DesktopExchangeResponse;
   if (session?.accessToken) await setSession(session.accessToken, session.refreshToken ?? null);
   return session;
 }
