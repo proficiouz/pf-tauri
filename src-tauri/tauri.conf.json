@@ -48,7 +48,7 @@
     "updater": {
       "active": true,
       "dialog": false,
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQyREFCQjk2MUIyQ0Q4RjIKUldUeTJDd2JscnZhMG54cXEzSlJjVnlXRGFMRExsaTZCbDNBNkszNzBKUm9rSUh6R0xsQ1htM1kK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI1MkU2NDM2M0M4MURDMjQKUldRazNJRThObVF1dFVLc053LzRUOFVHbTBubGNiZS94MnhEcjBDdXJobXN6K0RZbFBRU1VkUFYK",
       "endpoints": ["https://github.com/proficiouz/pf-tauri/releases/latest/download/latest.json"]
     },
     "deep-link": {
