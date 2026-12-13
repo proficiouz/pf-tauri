@@ -1,9 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { recordingKey, recoverRecording, retainRecording, releaseRecording, markActiveRecording } from '@/lib/durable-recordings';
+import { getVolume, setVolume } from '@/lib/volume';
 
 export interface MediaPhase { startedAt: string; prepEndsAt: string; expiresAt: string; plays: number; serverTime: string; playLimit: number }
 function seconds(iso: string, offset: number) { return Math.max(0, Math.ceil((Date.parse(iso) - Date.now() - offset)/1000)); }
+function fmtClock(sec: number) { const t = Math.max(0, Math.round(sec)); return `${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`; }
 
 /** Server grants each play; only volume is adjustable during timed playback. */
 export function MultilevelListening({ prepare, play, load }: {
@@ -18,6 +20,9 @@ export function MultilevelListening({ prepare, play, load }: {
   const offset = useRef(0);
   const blobUrl = useRef<string | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [vol, setVol] = useState(() => getVolume() / 100);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   useEffect(() => () => { if (blobUrl.current) URL.revokeObjectURL(blobUrl.current); }, []);
   useEffect(() => {
     if (!phase) return;
@@ -37,18 +42,40 @@ export function MultilevelListening({ prepare, play, load }: {
       if (!blobUrl.current) { blobUrl.current = URL.createObjectURL(await load()); setSrc(blobUrl.current); }
       const el = audio.current;
       if (!el) throw new Error('Audio element unavailable');
-      el.src = blobUrl.current; el.currentTime = 0; await el.play(); setPlaying(true);
+      el.src = blobUrl.current; el.currentTime = 0; el.volume = getVolume() / 100; setCurrentTime(0); await el.play(); setPlaying(true);
     } catch (e) { setError(e instanceof Error ? e.message : 'Audio failed to load or play. Contact your supervisor.'); }
     finally { setBusy(false); }
   }
-  return <div className="my-3 space-y-2 rounded-lg border border-current/20 p-3">
-    <audio ref={audio} src={src ?? undefined} onEnded={() => setPlaying(false)} onError={() => setError('Audio failed to play. Contact your supervisor.')}><track kind="captions" /></audio>
-    {!phase ? <button type="button" disabled={busy} onClick={() => void start()}>Preview this part</button> : <>
-      <p role="status">{playing ? 'Playing' : left > 0 ? 'Preview' : 'Ready'} · {left}s · {phase.plays}/{phase.playLimit} plays</p>
-      <button type="button" disabled={busy || playing || left > 0 || phase.plays >= phase.playLimit} onClick={() => void playAudio()}>Play audio</button>
+  const volumeControl = <label className="exam-vol">🔊 Volume <input aria-label="Audio volume" aria-valuetext={`${Math.round(vol * 100)}%`} type="range" min="0" max="1" step="0.05" value={vol} onChange={(e) => { const v = Number(e.target.value); setVol(v); if (audio.current) audio.current.volume = v; setVolume(Math.round(v * 100)); }} /></label>;
+  const playDisabled = busy || playing || left > 0 || (phase != null && phase.plays >= phase.playLimit);
+  return <div className="exam-audio mlist-card">
+    <div className="lst-head">
+      <p className="lst-eyebrow">Listening</p>
+      <span className="lst-status" role="status">
+        <span className="lst-eq" data-active={playing} aria-hidden="true"><span /><span /><span /><span /></span>
+        {playing ? 'Now playing' : phase ? (left > 0 ? 'Preview' : 'Ready') : ''}
+      </span>
+    </div>
+    <audio ref={audio} src={src ?? undefined} preload="metadata" onEnded={() => setPlaying(false)} onError={() => { setPlaying(false); setError('Audio failed to play. Contact your supervisor.'); }} onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)} onLoadedMetadata={(e) => { setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0); e.currentTarget.volume = getVolume() / 100; }} className="lst-hidden-audio"><track kind="captions" /></audio>
+    {!phase ? <>
+      <button type="button" className="exam-btn-primary lst-play" disabled={busy} onClick={() => void start()}>Preview this part</button>
+      <div className="exam-audio-row lst-controls">{volumeControl}</div>
+    </> : <>
+      <p className="mlist-meta" role="status">{playing ? 'Playing' : left > 0 ? 'Preview' : 'Ready'} · {left}s · {phase.plays}/{phase.playLimit} plays</p>
+      <div className="exam-audio-row lst-controls">
+        <button type="button" className="exam-btn-primary lst-play" disabled={playDisabled} aria-label="Play audio" onClick={() => void playAudio()}>Play audio</button>
+        <div className="lst-progress-wrap">
+          <progress className="lst-progress" value={duration > 0 ? Math.min(currentTime, duration) : 0} max={duration || 1} aria-label="Playback progress — read-only: timed listening cannot be paused or rewound" />
+          <div className="lst-times" aria-hidden="true"><span>{fmtClock(currentTime)}</span><span>{fmtClock(duration)}</span></div>
+        </div>
+        {volumeControl}
+      </div>
+      <p className="exam-audio-note lst-lock">🔒 Timed listening: volume only — the recording plays once and cannot be paused or rewound.</p>
     </>}
-    <label className="block text-sm">Volume <input aria-label="Audio volume" type="range" min="0" max="1" step="0.05" defaultValue="1" onChange={(e) => { if (audio.current) audio.current.volume = Number(e.target.value); }} /></label>
-    {busy && <p role="status">Loading audio…</p>}{error && <p role="alert">{error}</p>}
+    <div className="lst-statusline">
+      {busy && <p role="status">Loading audio…</p>}
+      {error && <div className="exam-audio-error lst-error" role="alert"><span>{error}</span>{phase && <button type="button" className="lst-retry" disabled={playDisabled} aria-label="Retry playing the audio" onClick={() => void playAudio()}>Retry</button>}</div>}
+    </div>
   </div>;
 }
 

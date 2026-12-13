@@ -60,14 +60,31 @@ function splitHighlights(text: string, phrases: string[]): Array<{ text: string;
   return out;
 }
 
+/** Spreadsheet-style paragraph letter: 0→A, 25→Z, 26→AA (matching tasks reference letters). */
+function paragraphLetter(i: number): string {
+  let s = "";
+  let n = i;
+  do {
+    s = String.fromCharCode(65 + (n % 26)) + s;
+    n = Math.floor(n / 26) - 1;
+  } while (n >= 0);
+  return s;
+}
+
 /**
  * Reading passage with paragraph letters (A, B, C…), text selection tools
  * (Highlight / Clear / Add note) and a private note box. Marks persist to
  * localStorage immediately and to the server when `onPersist` is provided.
+ * Paragraphs are discrete DOM blocks split on blank lines, so the letter
+ * chips are plain rendered spans — the highlight/text-offset model and the
+ * legacy server marks sync are untouched by the lettering.
  */
 export default function PassagePane(p: Props) {
   const [marks, setMarks] = useState<PassageMarks>(() => readMarks(p.storageKey, p.partKey));
   const [menu, setMenu] = useState<{ x: number; y: number; text: string } | null>(null);
+  // Narrow-width affordance only (CSS hides the toggle on desktop): collapse
+  // the passage so the questions below get the room.
+  const [collapsed, setCollapsed] = useState(false);
   const boxRef = useRef<HTMLDivElement | null>(null);
   const persistTimer = useRef<number | null>(null);
   const onPersistRef = useRef(p.onPersist);
@@ -156,30 +173,49 @@ export default function PassagePane(p: Props) {
 
   return (
     <div className="exam-passagewrap">
+      <button
+        type="button"
+        className="exam-passage-toggle"
+        aria-expanded={!collapsed}
+        onClick={() => setCollapsed((v) => !v)}
+      >
+        {collapsed ? "Show passage" : "Hide passage"}
+      </button>
+      {!collapsed && (
+        <>
       <div
         ref={boxRef}
         onMouseUp={onMouseUp}
         className="exam-passage"
         style={{ fontSize: p.fontSize }}
       >
-        {paragraphs.map((para, i) => (
-          <div key={i} className="exam-para">
-            <span className="exam-para-letter" aria-hidden="true">
-              {String.fromCharCode(65 + i)}
-            </span>
-            <p>
-              {splitHighlights(para, marks.highlights).map((s, j) =>
-                s.mark ? (
-                  <mark key={j} className="exam-mark">
-                    {s.text}
-                  </mark>
-                ) : (
-                  <span key={j}>{s.text}</span>
-                ),
-              )}
-            </p>
-          </div>
-        ))}
+        {paragraphs.map((para, i) => {
+          const letter = paragraphLetter(i);
+          return (
+            <div
+              key={i}
+              className="exam-para"
+              data-para-letter={letter}
+              role="group"
+              aria-label={`Paragraph ${letter}`}
+            >
+              <span className="exam-para-letter" aria-hidden="true">
+                {letter}
+              </span>
+              <p>
+                {splitHighlights(para, marks.highlights).map((s, j) =>
+                  s.mark ? (
+                    <mark key={j} className="exam-mark">
+                      {s.text}
+                    </mark>
+                  ) : (
+                    <span key={j}>{s.text}</span>
+                  ),
+                )}
+              </p>
+            </div>
+          );
+        })}
         {menu && (
           <div
             className="exam-selmenu"
@@ -210,6 +246,8 @@ export default function PassagePane(p: Props) {
             className="exam-notearea"
           />
         </div>
+      )}
+        </>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { gapNumbersIn } from "@/components/exam/GappedContent";
+import { gapNumbersIn, resolveGaps } from "@/components/exam/GappedContent";
 import { materialOwnerId, normalizeKind } from "@/lib/exam-types";
 import {
   mockGroupAudioUrl,
@@ -46,7 +46,13 @@ export type WidgetId =
 
 export interface UIQuestion {
   id: string;
-  /** Global 1-based number across the whole section (IELTS 1-40 style). */
+  /**
+   * Per-section (per IELTS paper/skill) 1-based DISPLAY number: each paper
+   * restarts at 1 — Listening Q1-40 and Reading Q1-40 in the same combined
+   * attempt — while parts within a paper continue (Part 1: 1-10, Part 2:
+   * 11-20, ...). Display only: NEVER use it as a key. Answers/flags are
+   * keyed by `id`, which is unique across sections.
+   */
   number: number;
   kind: UIKind;
   prompt: string;
@@ -171,15 +177,35 @@ export function legacyKindOf(q: RunnerQuestion): UIKind {
 // Adapters
 // ---------------------------------------------------------------------------
 
-function partLabel(skill: string, idx: number): string {
-  const s = skill.toLowerCase();
-  if (s.includes("read")) return `Passage ${idx + 1}`;
-  if (s.includes("writ")) return `Task ${idx + 1}`;
-  if (s.includes("speak")) return `Part ${idx + 1}`;
-  return `Part ${idx + 1}`;
+function skillDisplayName(skill: string): string {
+  const s = skill.trim().toLowerCase();
+  if (s.includes("read")) return "Reading";
+  if (s.includes("listen")) return "Listening";
+  if (s.includes("writ")) return "Writing";
+  if (s.includes("speak")) return "Speaking";
+  return skill.trim() ? skill.trim().charAt(0).toUpperCase() + skill.trim().slice(1) : "Part";
 }
 
-/** Mock section -> parts (one backend group per part), global numbering. */
+/**
+ * Tab label that always names the skill, e.g. "Reading · Passage 1",
+ * "Listening · Part 2", "Writing · Task 1". `idx` is the 0-based part index
+ * WITHIN that skill (not across the whole combined test).
+ */
+function partLabel(skill: string, idx: number): string {
+  const s = skill.toLowerCase();
+  const name = skillDisplayName(skill);
+  if (s.includes("read")) return `${name} · Passage ${idx + 1}`;
+  if (s.includes("writ")) return `${name} · Task ${idx + 1}`;
+  return `${name} · Part ${idx + 1}`;
+}
+
+/**
+ * Mock section -> parts (one backend group per part). Numbering is
+ * per-section: the caller runs ONE section (one skill/paper) at a time, so
+ * `++n` continues across that section's groups (Part 1: 1-10, Part 2:
+ * 11-20, ...) and never leaks into the next paper (each mock section is
+ * converted separately, starting again at 1).
+ */
 export function mockSectionToParts(
   section: MockShapedSection,
   attemptId: string,
@@ -222,13 +248,26 @@ function toUIQuestion(q: MockShapedQuestion): Omit<UIQuestion, "number"> {
 /**
  * Legacy test attempt -> parts by grouping consecutive questions that share
  * section + audio (same rule as the old Runner, minus its UI).
+ *
+ * Numbering is per-section (per IELTS paper): the counter resets to 1
+ * whenever the question's `section` differs from the previous question's
+ * section, so a combined Reading (40) + Listening (40) attempt shows
+ * Reading Q1-40 and Listening Q1-40 — never Listening Q41-80. Within one
+ * section, parts continue the same count (Passage 1: 1-13, Passage 2:
+ * 14-26, ...). Answers/flags stay keyed by question `id`, unaffected.
  */
 export function legacyStartToParts(start: StartResult): UIPart[] {
   const parts: UIPart[] = [];
   // Parallel owner-item lists for reading-marks server sync.
   const owners: Array<Array<{ q: Pick<RunnerQuestion, "id" | "passageText"> }>> = [];
+  const partsPerSection = new Map<string, number>();
   let n = 0;
+  let prevSection: string | null = null;
   for (const q of start.questions) {
+    if (q.section !== prevSection) {
+      n = 0;
+      prevSection = q.section;
+    }
     const audioKey = q.audioUrl ?? (q.hasAudio ? `flag:${q.id}` : "none");
     const key = `${q.section}::${audioKey}`;
     const last = parts[parts.length - 1];
@@ -247,10 +286,12 @@ export function legacyStartToParts(start: StartResult): UIPart[] {
       if (!last.instructions && q.instructions) last.instructions = q.instructions;
       if (!last.passageText && q.passageText) last.passageText = q.passageText;
     } else {
+      const withinSkill = partsPerSection.get(q.section) ?? 0;
+      partsPerSection.set(q.section, withinSkill + 1);
       parts.push({
         key,
         marksKey: undefined,
-        label: partLabel(q.section, parts.length),
+        label: partLabel(q.section, withinSkill),
         title: null,
         instructions: q.instructions ?? null,
         passageText: q.passageText ?? null,
@@ -299,10 +340,17 @@ export function nextUnanswered(total: number, from: number, answered: boolean[])
   return null;
 }
 
-/** Question numbers inside a gapped doc that have no backend question (data bug). */
+/**
+ * Gap tokens inside a gapped doc that resolve to no question (data bug).
+ * Uses the same resolution as GappedContent (`resolveGaps`): a token is an
+ * orphan only when neither number-equality (per-section-global basis) nor
+ * the per-document ordinal fallback (group-local / offset basis) claims it.
+ */
 export function orphanGaps(contentHtml: string, numbers: number[]): number[] {
-  const set = new Set(numbers);
-  return gapNumbersIn(contentHtml).filter((n) => !set.has(n));
+  const refs = numbers.map((number, i) => ({ id: `orphan-ref-${i}-${number}`, number }));
+  return resolveGaps(gapNumbersIn(contentHtml), refs)
+    .filter((r) => !r.question)
+    .map((r) => r.token);
 }
 
 // ---------------------------------------------------------------------------
