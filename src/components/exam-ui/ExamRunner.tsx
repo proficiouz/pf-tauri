@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { getVolume, setVolume, VOLUME_EVENT } from "@/lib/volume";
 import { isDefinitiveLogout, verdictOf } from "@/lib/session-store";
 import BlobImage from "@/components/exam/BlobImage";
-import GappedContent, { gapNumbersIn, hasGappedDocument } from "@/components/exam/GappedContent";
+import GappedContent, { gapNumbersIn, hasGappedDocument, resolveGaps } from "@/components/exam/GappedContent";
 import BottomNav from "./BottomNav";
 import ListeningEngine from "./ListeningEngine";
 import { MultilevelListening, type MediaPhase } from '@/components/exam/multilevel-media';
@@ -94,6 +94,243 @@ export function notifyExamAuthIssue(e: unknown): boolean {
   return true;
 }
 
+// ---- exam-shell comfort helpers (pure; unit-tested in ExamRunner.test.tsx) ----
+
+export interface SectionSegment {
+  /** Global question index of the segment's first question. */
+  start: number;
+  /** Global question index one past the segment's last question. */
+  end: number;
+  label: string;
+}
+
+/** Legacy parts key questions by `${skill}::${audioKey}`; mock parts do not. */
+function partSkillKey(part: UIPart): string | null {
+  const sep = part.key.indexOf("::");
+  return sep > 0 ? part.key.slice(0, sep) : null;
+}
+
+/**
+ * Skill runs across parts. A new segment starts at a part where per-section
+ * numbering resets (q.number drops back, e.g. 40 -> 1 in legacy combined
+ * tests) or where the legacy skill key changes — whichever fires first, so
+ * this stays correct under both global and per-section numbering.
+ */
+export function sectionSegments(parts: UIPart[]): SectionSegment[] {
+  const segments: SectionSegment[] = [];
+  let acc = 0;
+  parts.forEach((part, pi) => {
+    const start = acc;
+    const end = acc + part.questions.length;
+    acc = end;
+    if (pi === 0) {
+      segments.push({ start, end, label: part.label });
+      return;
+    }
+    const prev = parts[pi - 1];
+    const prevSkill = partSkillKey(prev);
+    const skill = partSkillKey(part);
+    const firstNum = part.questions[0]?.number;
+    const prevLastNum = prev.questions[prev.questions.length - 1]?.number;
+    const reset = firstNum != null && prevLastNum != null && firstNum <= prevLastNum;
+    const skillChanged = prevSkill != null && skill != null && prevSkill !== skill;
+    if (reset || skillChanged) segments.push({ start, end, label: part.label });
+    else if (segments.length > 0) segments[segments.length - 1].end = end;
+    else segments.push({ start, end, label: part.label });
+  });
+  return segments;
+}
+
+/**
+ * BottomNav section breaks, keyed by GLOBAL question index (the same index
+ * space as displayNumbers/answered/flagged): insert a break before the first
+ * question of each new section.
+ */
+export function computeSectionBreaks(parts: UIPart[]): Array<{ index: number; label: string }> {
+  return sectionSegments(parts)
+    .slice(1)
+    .map((s) => ({ index: s.start, label: s.label }));
+}
+
+/** Global index of a part's first question. */
+export function partQuestionsStart(parts: UIPart[], partIndex: number): number {
+  let acc = 0;
+  for (let i = 0; i < Math.min(Math.max(0, partIndex), parts.length); i++) acc += parts[i].questions.length;
+  return acc;
+}
+
+/** Answered/total within the section containing the given part. */
+export function currentSectionProgress(
+  parts: UIPart[],
+  partIdx: number,
+  answers: Record<string, string>,
+  audioDone: Record<string, boolean>,
+): { answered: number; total: number; start: number; end: number; label: string } {
+  const segments = sectionSegments(parts);
+  const startOfPart = partQuestionsStart(parts, partIdx);
+  const seg =
+    segments.find((s) => startOfPart >= s.start && startOfPart < s.end) ??
+    segments[0] ?? { start: 0, end: 0, label: "" };
+  const all = parts.flatMap((x) => x.questions);
+  let answered = 0;
+  for (let i = seg.start; i < Math.min(seg.end, all.length); i++) {
+    const q = all[i];
+    if (isAnswered(answers[q.id], audioDone[q.id] ?? false)) answered++;
+  }
+  return { answered, total: Math.max(0, seg.end - seg.start), start: seg.start, end: seg.end, label: seg.label };
+}
+
+export interface SubmitReviewPart {
+  partIndex: number;
+  label: string;
+  title: string | null;
+  total: number;
+  answered: number;
+  unansweredCount: number;
+  /** Per-section display numbers (q.number), with their global jump index. */
+  unanswered: Array<{ globalIndex: number; number: number }>;
+}
+
+export interface SubmitReview {
+  parts: SubmitReviewPart[];
+  flagged: Array<{ globalIndex: number; number: number; partLabel: string }>;
+  total: number;
+  answeredCount: number;
+  unansweredCount: number;
+  flaggedCount: number;
+}
+
+/** Per-part unanswered/flagged inventory for the submit-confirmation modal. */
+export function buildSubmitReview(
+  parts: UIPart[],
+  answers: Record<string, string>,
+  audioDone: Record<string, boolean>,
+  flags: Record<string, boolean>,
+): SubmitReview {
+  let gi = 0;
+  const reviewed: SubmitReviewPart[] = [];
+  const flagged: SubmitReview["flagged"] = [];
+  let answeredCount = 0;
+  let unansweredCount = 0;
+  for (let pi = 0; pi < parts.length; pi++) {
+    const part = parts[pi];
+    const unanswered: SubmitReviewPart["unanswered"] = [];
+    let answered = 0;
+    for (const q of part.questions) {
+      const globalIndex = gi++;
+      if (isAnswered(answers[q.id], audioDone[q.id] ?? false)) answered++;
+      else unanswered.push({ globalIndex, number: q.number });
+      if (flags[q.id]) flagged.push({ globalIndex, number: q.number, partLabel: part.label });
+    }
+    answeredCount += answered;
+    unansweredCount += unanswered.length;
+    reviewed.push({
+      partIndex: pi,
+      label: part.label,
+      title: part.title,
+      total: part.questions.length,
+      answered,
+      unansweredCount: unanswered.length,
+      unanswered,
+    });
+  }
+  return {
+    parts: reviewed,
+    flagged,
+    total: gi,
+    answeredCount,
+    unansweredCount,
+    flaggedCount: flagged.length,
+  };
+}
+
+export type ExamShortcut = "prev" | "next" | "flag";
+
+export interface ShortcutEventLike {
+  key: string;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  shiftKey?: boolean;
+  repeat?: boolean;
+  target?: unknown;
+}
+
+/** True when typing targets (inputs, textareas, selects, contentEditable). */
+export function isEditableShortcutTarget(target: unknown): boolean {
+  if (!target || typeof target !== "object") return false;
+  const t = target as { tagName?: unknown; isContentEditable?: unknown; closest?: unknown };
+  if (t.isContentEditable === true) return true;
+  const tag = typeof t.tagName === "string" ? t.tagName.toUpperCase() : "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (typeof t.closest === "function") {
+    try {
+      if ((t.closest as (s: string) => unknown).call(t, "input, textarea, select, [contenteditable]")) return true;
+    } catch {
+      /* fall through */
+    }
+  }
+  return false;
+}
+
+/**
+ * Keyboard-shortcut decision. Safe subset only: Alt/Ctrl+arrows navigate,
+ * plain "f" flags. Everything is ignored while a modal is open or focus is
+ * in an editable field, so widget typing/number-keys (subagent 5) never clash.
+ */
+export function examShortcutAction(e: ShortcutEventLike, opts: { modalOpen: boolean }): ExamShortcut | null {
+  if (opts.modalOpen) return null;
+  if (e.metaKey) return null;
+  if (isEditableShortcutTarget(e.target)) return null;
+  if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && (e.altKey || e.ctrlKey)) {
+    return e.key === "ArrowLeft" ? "prev" : "next";
+  }
+  if (e.key.length === 1 && e.key.toLowerCase() === "f" && !e.ctrlKey && !e.altKey && !e.repeat) {
+    return "flag";
+  }
+  return null;
+}
+
+/** Light focus trap for the submit modal: Tab cycles within the dialog. */
+export function trapModalTabKey(e: ReactKeyboardEvent<HTMLElement>): void {
+  if (e.key !== "Tab") return;
+  const nodes = Array.from(
+    e.currentTarget.querySelectorAll<HTMLElement>(
+      'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ),
+  );
+  if (nodes.length === 0) return;
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  const active = e.currentTarget.ownerDocument?.activeElement ?? null;
+  if (e.shiftKey && (active === first || !e.currentTarget.contains(active))) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
+export function scrollBehaviorForReducedMotion(reduced: boolean): ScrollBehavior {
+  return reduced ? "auto" : "smooth";
+}
+
+function preferredScrollBehavior(): ScrollBehavior {
+  try {
+    return scrollBehaviorForReducedMotion(
+      typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+    );
+  } catch {
+    return "auto";
+  }
+}
+
+export function formatSkillLabel(skill: string): string {
+  const s = skill.trim();
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+}
+
 /**
  * Unified IELTS exam runner (mock + legacy flows). Split-pane reading with
  * a draggable divider, question tabs + jump buttons, server-time deadlines,
@@ -135,6 +372,9 @@ export default function ExamRunner(p: ExamRunnerProps) {
   const [error, setError] = useState<string | null>(null);
   const [timeUp, setTimeUp] = useState(false);
   const [leftWidth, setLeftWidth] = useState(50);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [scrollTick, setScrollTick] = useState(0);
 
   const dirty = useRef<Set<string>>(
     new Set(
@@ -193,6 +433,11 @@ export default function ExamRunner(p: ExamRunnerProps) {
   const submittingRef = useRef(false);
   const submittedRef = useRef(false);
   const dividerRef = useRef<HTMLDivElement | null>(null);
+  const leftScrollRef = useRef<HTMLDivElement | null>(null);
+  const rightScrollRef = useRef<HTMLDivElement | null>(null);
+  const singleScrollRef = useRef<HTMLDivElement | null>(null);
+  const pendingScrollRef = useRef<{ partIdx: number; globalIndex: number | null; position: "top" | "question" } | null>(null);
+  const confirmReturnFocusRef = useRef<Element | null>(null);
 
   // Clock skew measured once from the server timestamp in the start payload.
   const offsetMs = useMemo(() => serverOffsetMs(p.serverTime), [p.serverTime]);
@@ -219,6 +464,16 @@ export default function ExamRunner(p: ExamRunnerProps) {
 
   const part = p.parts[partIdx] ?? null;
   const split = !!part?.passageText;
+  const sectionBreaks = useMemo(() => computeSectionBreaks(p.parts), [p.parts]);
+  const displayNumbers = useMemo(() => allQuestions.map((q) => q.number), [allQuestions]);
+  const sectionProgress = useMemo(
+    () => currentSectionProgress(p.parts, partIdx, answers, audioDone),
+    [p.parts, partIdx, answers, audioDone],
+  );
+  const submitReview = useMemo(
+    () => buildSubmitReview(p.parts, answers, audioDone, flags),
+    [p.parts, answers, audioDone, flags],
+  );
 
   // ---- autosave (debounced per answer, bulk flush, offline queue) ----
   const saveInFlight = useRef<Promise<void> | null>(null);
@@ -304,12 +559,12 @@ export default function ExamRunner(p: ExamRunnerProps) {
   }, [flush]);
 
   // ---- countdown (server-corrected) + auto-submit ----
-  const doSubmit = useCallback(
+  // performSubmit is the actual flush+submit. Manual entries are gated by
+  // requestSubmit (confirm modal, or the student's no-confirm preference);
+  // the deadline path calls performSubmit(true) directly, bypassing the modal.
+  const performSubmit = useCallback(
     async (auto: boolean) => {
       if (submittingRef.current || submittedRef.current) return;
-      // Respect the student's Profile/Settings preference (default: ask).
-      if (!auto && getConfirmBeforeSubmit() && !confirm("Submit this section? You won't be able to change answers afterwards."))
-        return;
       submittingRef.current = true;
       setSubmitting(true);
       setError(null);
@@ -328,6 +583,28 @@ export default function ExamRunner(p: ExamRunnerProps) {
     [flush, p, versioned],
   );
 
+  // Manual submit: respect the student's confirm preference (default: ask,
+  // now via the review modal instead of window.confirm).
+  function requestSubmit() {
+    if (submittingRef.current || submittedRef.current) return;
+    if (getConfirmBeforeSubmit()) {
+      confirmReturnFocusRef.current = typeof document !== "undefined" ? document.activeElement : null;
+      setConfirmOpen(true);
+      return;
+    }
+    void performSubmit(false);
+  }
+
+  function confirmSubmitAnyway() {
+    setConfirmOpen(false);
+    void performSubmit(false);
+  }
+
+  function jumpFromSubmitReview(globalIndex: number) {
+    setConfirmOpen(false);
+    jumpQ(globalIndex);
+  }
+
   useEffect(() => {
     if (p.deadlineIso == null) return;
     let nextRetry = 0;
@@ -340,22 +617,26 @@ export default function ExamRunner(p: ExamRunnerProps) {
         if (Date.now() < nextRetry) return;
         nextRetry = Date.now() + 10000;
         setTimeUp(true);
-        void doSubmit(true);
+        setConfirmOpen(false);
+        void performSubmit(true);
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [p.deadlineIso, offsetMs, doSubmit, versioned]);
+  }, [p.deadlineIso, offsetMs, performSubmit, versioned]);
 
   // ---- navigation ----
+  function queueScroll(targetPart: number, globalIndex: number | null, position: "top" | "question") {
+    pendingScrollRef.current = { partIdx: targetPart, globalIndex, position };
+    setScrollTick((t) => t + 1);
+  }
+
   function gotoPart(i: number, qGlobal?: number) {
     const clamped = Math.min(Math.max(0, i), p.parts.length - 1);
+    const start = partQuestionsStart(p.parts, clamped);
+    const target = qGlobal ?? start;
+    queueScroll(clamped, qGlobal ?? null, qGlobal != null ? "question" : "top");
     setPartIdx(clamped);
-    if (qGlobal != null) {
-      setCurrentQ(qGlobal);
-      requestAnimationFrame(() => {
-        document.getElementById(`q-${allQuestions[qGlobal]?.number}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    }
+    setCurrentQ(total > 0 ? Math.min(Math.max(0, target), total - 1) : 0);
   }
 
   function jumpQ(globalIndex: number) {
@@ -374,17 +655,83 @@ export default function ExamRunner(p: ExamRunnerProps) {
     const next = Math.min(p.parts.length - 1, Math.max(0, partIdx + dir));
     if (next === partIdx) return;
     void flush().catch((e: unknown) => setError(friendlyError(e)));
+    queueScroll(next, null, "top");
     setPartIdx(next);
     // Focus the first question of the new part.
-    let acc = 0;
-    for (let i = 0; i < next; i++) acc += p.parts[i].questions.length;
-    setCurrentQ(acc);
-    window.scrollTo({ top: 0 });
+    const start = partQuestionsStart(p.parts, next);
+    setCurrentQ(total > 0 ? Math.min(start, total - 1) : 0);
   }
 
   function toggleFlagById(qid: string) {
     setFlags((f) => ({ ...f, [qid]: !f[qid] }));
   }
+
+  function openHelp() {
+    setShortcutsOpen(false);
+    setHelpOpen(true);
+  }
+
+  // ---- scroll comfort: part switches land at the top; jumps land on the
+  // question. Consumed after render so cross-part targets exist in the DOM.
+  useEffect(() => {
+    const pending = pendingScrollRef.current;
+    if (!pending || pending.partIdx !== partIdx) return;
+    pendingScrollRef.current = null;
+    const behavior = preferredScrollBehavior();
+    if (pending.position === "top") {
+      for (const el of [leftScrollRef.current, rightScrollRef.current, singleScrollRef.current]) {
+        el?.scrollTo({ top: 0, behavior });
+      }
+      window.scrollTo({ top: 0, behavior });
+    } else if (pending.globalIndex != null) {
+      const q = allQuestions[pending.globalIndex];
+      if (q) document.getElementById(`q-${q.id}`)?.scrollIntoView({ behavior, block: "nearest" });
+    }
+  }, [partIdx, currentQ, scrollTick, allQuestions]);
+
+  // ---- keyboard shortcuts (safe subset; see examShortcutAction guards) ----
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (confirmOpen) {
+          setConfirmOpen(false);
+          return;
+        }
+        if (helpOpen) {
+          setHelpOpen(false);
+          return;
+        }
+        if (shortcutsOpen) {
+          setShortcutsOpen(false);
+          return;
+        }
+      }
+      const action = examShortcutAction(e, { modalOpen: confirmOpen || helpOpen });
+      if (!action) return;
+      e.preventDefault();
+      if (action === "flag") {
+        const q = allQuestions[currentQ];
+        if (q) toggleFlagById(q.id);
+        return;
+      }
+      const target = action === "prev" ? currentQ - 1 : currentQ + 1;
+      if (target >= 0 && target < total) jumpQ(target);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // toggleFlagById/jumpQ are render-scope but use only refs/setters/latest
+    // render values captured via the deps below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [confirmOpen, helpOpen, shortcutsOpen, currentQ, total, allQuestions]);
+
+  // Return focus to the submit button when the confirm modal closes
+  // (the invoking element was captured in requestSubmit, before autofocus).
+  useEffect(() => {
+    if (confirmOpen) return;
+    const el = confirmReturnFocusRef.current;
+    confirmReturnFocusRef.current = null;
+    if (el instanceof HTMLElement) el.focus();
+  }, [confirmOpen]);
 
   // ---- volume mirror (TopBar slider <-> engine) ----
   useEffect(() => {
@@ -437,8 +784,18 @@ export default function ExamRunner(p: ExamRunnerProps) {
   }
 
   const gapped = hasGappedDocument(part.contentHtml);
-  const gappedNums = gapped && part.contentHtml ? new Set(gapNumbersIn(part.contentHtml)) : new Set<number>();
-  const cardQuestions = gapped ? part.questions.filter((q) => !gappedNums.has(q.number)) : part.questions;
+  // Hide inline(gapped) questions from the card list by ID via the shared
+  // resolver — correct for per-section-global, group-local, and offset
+  // authored gap numbering (number-based filtering duplicated local gaps).
+  const inlineIds =
+    gapped && part.contentHtml
+      ? new Set(
+          resolveGaps(gapNumbersIn(part.contentHtml), part.questions).flatMap((r) =>
+            r.question ? [r.question.id] : [],
+          ),
+        )
+      : new Set<string>();
+  const cardQuestions = gapped ? part.questions.filter((q) => !inlineIds.has(q.id)) : part.questions;
 
   return (
     <div className="exam-shell" data-exam-theme={dark ? "dark" : "light"}>
@@ -457,7 +814,11 @@ export default function ExamRunner(p: ExamRunnerProps) {
         dark={dark}
         onToggleDark={() => setDark((d) => !d)}
         saveState={saveState}
-        onHelp={() => setHelpOpen(true)}
+        sectionAnswered={sectionProgress.answered}
+        sectionTotal={sectionProgress.total}
+        shortcutsOpen={shortcutsOpen}
+        onToggleShortcuts={() => setShortcutsOpen((v) => !v)}
+        onHelp={openHelp}
         onExit={p.onExit}
       />
 
@@ -477,7 +838,7 @@ export default function ExamRunner(p: ExamRunnerProps) {
                   {noteOpen ? "Hide notes" : "Notes"}
                 </button>
               </div>
-              <div className="exam-pane-scroll">
+              <div className="exam-pane-scroll" ref={leftScrollRef}>
                 {part.passageText && (
                   <PassagePane
                     partKey={part.key}
@@ -501,7 +862,8 @@ export default function ExamRunner(p: ExamRunnerProps) {
               className="exam-divider"
             />
             <div className="exam-pane exam-pane-right">
-              <div className="exam-pane-scroll">
+              <div className="exam-pane-scroll" ref={rightScrollRef}>
+                <PartHeader skill={p.skill} part={part} showInstructions={gapped && cardQuestions.length === 0} />
                 <PartQuestions
                   part={part}
                   gapped={gapped}
@@ -513,12 +875,16 @@ export default function ExamRunner(p: ExamRunnerProps) {
                   onAnswer={setAnswer}
                   onToggleFlag={toggleFlagById}
                   onSpeakBlob={p.onSpeakBlob}
+                  currentNumber={allQuestions[currentQ]?.number}
+                  disabled={submitting}
+                  showVolume={p.showVolume}
                 />
               </div>
             </div>
           </div>
         ) : (
-          <div className="exam-single">
+          <div className="exam-single" ref={singleScrollRef}>
+            <PartHeader skill={p.skill} part={part} showInstructions={gapped && cardQuestions.length === 0} />
             <PartQuestions
               part={part}
               gapped={gapped}
@@ -530,6 +896,9 @@ export default function ExamRunner(p: ExamRunnerProps) {
               onAnswer={setAnswer}
               onToggleFlag={toggleFlagById}
               onSpeakBlob={p.onSpeakBlob}
+              currentNumber={allQuestions[currentQ]?.number}
+              disabled={submitting}
+              showVolume={p.showVolume}
             />
           </div>
         )}
@@ -567,11 +936,13 @@ export default function ExamRunner(p: ExamRunnerProps) {
         isLastPart={partIdx >= p.parts.length - 1}
         submitting={submitting}
         submitLabel={p.submitLabel}
-        onSubmit={() => void doSubmit(false)}
+        onSubmit={requestSubmit}
+        displayNumbers={displayNumbers}
+        sectionBreaks={sectionBreaks}
       />
 
       {helpOpen && (
-        <div className="exam-help" role="dialog" aria-label="Exam help" onClick={() => setHelpOpen(false)}>
+        <div className="exam-help" role="dialog" aria-modal="true" aria-label="Exam help" onClick={() => setHelpOpen(false)}>
           <div className="exam-help-card" onClick={(e) => e.stopPropagation()}>
             <h2>How this exam works</h2>
             <ul>
@@ -579,6 +950,10 @@ export default function ExamRunner(p: ExamRunnerProps) {
               <li>Flag questions to review them before submitting.</li>
               <li>Answers save automatically — watch the Saved indicator.</li>
               <li>Listening audio in timed sections plays once only.</li>
+              <li>
+                Keyboard: <kbd>Alt</kbd>/<kbd>Ctrl</kbd> + <kbd>←</kbd>/<kbd>→</kbd> move between
+                questions; <kbd>f</kbd> flags the current question.
+              </li>
             </ul>
             <button type="button" onClick={() => setHelpOpen(false)} className="exam-btn-primary">
               Close
@@ -586,6 +961,164 @@ export default function ExamRunner(p: ExamRunnerProps) {
           </div>
         </div>
       )}
+
+      {confirmOpen && (
+        <SubmitConfirmModal
+          review={submitReview}
+          submitting={submitting}
+          onKeepWorking={() => setConfirmOpen(false)}
+          onSubmitAnyway={confirmSubmitAnyway}
+          onJump={jumpFromSubmitReview}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Sticky part header (ExamRunner layout only): skill · part label and the
+ * per-section question range. Instructions render once, in full, under
+ * QuestionGroup's heading; shown here only for gapped parts with no card
+ * questions (where QuestionGroup renders nothing).
+ */
+export function PartHeader(props: { skill: string; part: UIPart; showInstructions?: boolean }) {
+  const { part } = props;
+  const qs = part.questions;
+  const skill = formatSkillLabel(props.skill);
+  const title = part.title?.trim();
+  const first = qs[0]?.number;
+  const last = qs[qs.length - 1]?.number;
+  return (
+    <div className="exam-part-header">
+      <div className="exam-part-headline">
+        {skill && <span className="exam-part-skill">{skill}</span>}
+        {skill && <span aria-hidden="true" className="exam-part-sep">·</span>}
+        <h2 className="exam-part-title">{part.label}</h2>
+        {title && title !== part.label && <span className="exam-part-subtitle">{title}</span>}
+      </div>
+      {first != null && (
+        <p className="exam-part-range">
+          Questions {first}
+          {last != null && last !== first ? `–${last}` : ""} · {qs.length} question{qs.length === 1 ? "" : "s"}
+        </p>
+      )}
+      {props.showInstructions && part.instructions && (
+        <p className="exam-part-instructions">{part.instructions}</p>
+      )}
+    </div>
+  );
+}
+
+/** Unanswered + flagged inventory shown in the submit-confirmation modal. */
+export function SubmitReviewList(props: { review: SubmitReview; onJump: (globalIndex: number) => void }) {
+  const { review, onJump } = props;
+  return (
+    <>
+      {review.parts.map((part) => (
+        <section key={part.partIndex} className="exam-submit-section" aria-label={`${part.label}: unanswered questions`}>
+          <h3 className="exam-submit-part-title">
+            <span>
+              {part.label}
+              {part.title ? ` · ${part.title}` : ""}
+            </span>
+            <span className="exam-submit-part-count tabular-nums">
+              {part.answered}/{part.total} answered
+            </span>
+          </h3>
+          {part.unanswered.length > 0 ? (
+            <div className="exam-submit-nums">
+              {part.unanswered.map((u) => (
+                <button
+                  key={u.globalIndex}
+                  type="button"
+                  className="exam-submit-jump"
+                  aria-label={`Go to question ${u.number} in ${part.label} (unanswered)`}
+                  title={`Question ${u.number} — unanswered`}
+                  onClick={() => onJump(u.globalIndex)}
+                >
+                  {u.number}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="exam-submit-alldone">All questions answered</p>
+          )}
+        </section>
+      ))}
+      {review.flagged.length > 0 && (
+        <section className="exam-submit-section" aria-label="Flagged for review">
+          <h3 className="exam-submit-part-title">
+            <span>Flagged for review</span>
+            <span className="exam-submit-part-count tabular-nums">{review.flaggedCount}</span>
+          </h3>
+          <div className="exam-submit-nums">
+            {review.flagged.map((f) => (
+              <button
+                key={f.globalIndex}
+                type="button"
+                className="exam-submit-jump exam-submit-jump-flagged"
+                aria-label={`Go to question ${f.number} in ${f.partLabel} (flagged for review)`}
+                title={`Question ${f.number} — flagged for review`}
+                onClick={() => onJump(f.globalIndex)}
+              >
+                {f.number}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+/**
+ * Submit confirmation (replaces window.confirm for manual submits; the
+ * deadline auto-submit never opens it). Initial focus lands on
+ * "Keep working", Tab is trapped, Escape closes (global handler in
+ * ExamRunner), and clicking a review number jumps there.
+ */
+export function SubmitConfirmModal(props: {
+  review: SubmitReview;
+  submitting: boolean;
+  onKeepWorking: () => void;
+  onSubmitAnyway: () => void;
+  onJump: (globalIndex: number) => void;
+}) {
+  const r = props.review;
+  return (
+    <div className="exam-submit-backdrop" onClick={props.onKeepWorking}>
+      <div
+        className="exam-submit-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="exam-submit-title"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={trapModalTabKey}
+      >
+        <h2 id="exam-submit-title" className="exam-submit-title">Submit this section?</h2>
+        <p className="exam-submit-summary">
+          You answered {r.answeredCount} of {r.total} questions.
+          {r.unansweredCount > 0
+            ? ` ${r.unansweredCount} unanswered — click a number to jump to it.`
+            : " All questions answered."}
+          {r.flaggedCount > 0 ? ` ${r.flaggedCount} flagged for review.` : ""} You won't be able to
+          change answers afterwards.
+        </p>
+        <SubmitReviewList review={r} onJump={props.onJump} />
+        <div className="exam-submit-actions">
+          <button type="button" autoFocus className="exam-btn-ghost" onClick={props.onKeepWorking}>
+            Keep working
+          </button>
+          <button
+            type="button"
+            className="exam-btn-primary"
+            disabled={props.submitting}
+            onClick={props.onSubmitAnyway}
+          >
+            {props.submitting ? "Submitting…" : "Submit anyway"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -602,6 +1135,11 @@ export function PartQuestions(props: {
   onAnswer: (qid: string, value: string, immediate?: boolean) => void;
   onToggleFlag: (qid: string) => void;
   onSpeakBlob?: (qid: string, blob: Blob) => void;
+  /** Per-section number of the runner's current question (emphasis/scroll). */
+  currentNumber?: number;
+  /** Disable all answer inputs (while submitting). */
+  disabled?: boolean;
+  showVolume?: boolean;
 }) {
   const { part } = props;
   const onAnswer = props.onAnswer;
@@ -618,6 +1156,10 @@ export function PartQuestions(props: {
           src={part.audioUrl}
           title={part.title ?? part.label}
           strict={part.strictAudio}
+          label={part.label}
+          skillLabel="Listening"
+          questionNumbers={part.questions.map((q) => q.number)}
+          showVolume={props.showVolume ?? true}
         />
       )}
       {part.imageUrl && !part.questions.some((q) => q.kind === "map_label") && (
@@ -638,6 +1180,7 @@ export function PartQuestions(props: {
                     value={props.answers[question.id] ?? ""}
                     wordLimit={limitById.get(question.id) ?? null}
                     fontSize={props.fontSize}
+                    disabled={props.disabled}
                     onChange={(v) => onAnswer(question.id, v)}
                   />
                 </span>
@@ -660,6 +1203,8 @@ export function PartQuestions(props: {
         onAnswer={onAnswer}
         onToggleFlag={props.onToggleFlag}
         onSpeakBlob={props.onSpeakBlob}
+        currentNumber={props.currentNumber}
+        disabled={props.disabled}
       />
     </div>
   );
@@ -672,19 +1217,30 @@ function GapInput(props: {
   value: string;
   wordLimit: number | null;
   fontSize: number;
+  disabled?: boolean;
   onChange: (v: string) => void;
 }) {
-  const over = props.wordLimit != null && props.value.trim().split(/\s+/).filter(Boolean).length > props.wordLimit;
+  const words = props.value.trim() ? props.value.trim().split(/\s+/).filter(Boolean).length : 0;
+  const over = props.wordLimit != null && words > props.wordLimit;
+  const atLimit = props.wordLimit != null && words === props.wordLimit;
   return (
     <input
+      id={`q-${props.qid}`}
       value={props.value}
+      disabled={props.disabled}
       onChange={(e) => props.onChange(e.target.value)}
-      aria-label={`Answer for question ${props.number}`}
+      aria-label={`Answer for question ${props.number}${props.wordLimit != null ? ` (${words} of ${props.wordLimit} words)` : ""}`}
       autoComplete="off"
       spellCheck={false}
       aria-invalid={over || undefined}
-      title={props.wordLimit != null ? `No more than ${props.wordLimit} words` : undefined}
-      className={`exam-gapinput${over ? " exam-input-over" : ""}`}
+      title={
+        props.wordLimit != null
+          ? over
+            ? `Over the limit — ${words} of ${props.wordLimit} words; this answer may not be marked`
+            : `No more than ${props.wordLimit} words (${words} used)`
+          : undefined
+      }
+      className={`exam-gapinput${over ? " exam-input-over" : atLimit ? " exam-limit-warn" : ""}`}
       style={{ fontSize: 14 }}
     />
   );

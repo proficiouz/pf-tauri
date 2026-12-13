@@ -104,7 +104,7 @@ describe("legacyKindOf", () => {
 });
 
 describe("mockSectionToParts", () => {
-  it("numbers questions globally across groups in sort order", () => {
+  it("numbers questions per-section, continuing across groups in sort order", () => {
     const s = section({
       skill: "reading",
       groups: [
@@ -144,7 +144,8 @@ describe("mockSectionToParts", () => {
     });
     const parts = mockSectionToParts(s, "att-1", false);
     expect(parts.map((x) => x.key)).toEqual(["g1", "g2"]);
-    expect(parts.map((x) => x.label)).toEqual(["Passage 1", "Passage 2"]);
+    expect(parts.map((x) => x.label)).toEqual(["Reading · Passage 1", "Reading · Passage 2"]);
+    // Within this one section (one paper), groups continue 1..N.
     expect(parts.flatMap((x) => x.questions.map((q) => q.number))).toEqual([1, 2, 3, 4]);
   });
   it("enables strict audio only for timed listening with an audio URL", () => {
@@ -185,7 +186,7 @@ describe("legacyStartToParts", () => {
     maxScore: 1,
     ...extra,
   });
-  it("groups consecutive same-section questions and numbers globally", () => {
+  it("resets numbering per section (each IELTS paper starts at 1)", () => {
     const parts = legacyStartToParts({
       attemptId: "a",
       resumed: false,
@@ -195,8 +196,66 @@ describe("legacyStartToParts", () => {
     });
     expect(parts).toHaveLength(2);
     expect(parts[0].questions.map((q) => q.number)).toEqual([1, 2]);
-    expect(parts[1].questions.map((q) => q.number)).toEqual([3]);
-    expect(parts[0].label).toBe("Passage 1");
+    // Writing is a new paper: starts at 1 again, NOT 3.
+    expect(parts[1].questions.map((q) => q.number)).toEqual([1]);
+    expect(parts[0].label).toBe("Reading · Passage 1");
+    expect(parts[1].label).toBe("Writing · Task 1");
+  });
+  it("numbers a combined Reading 40 + Listening 40 attempt 1..40 in each paper", () => {
+    const reading = Array.from({ length: 40 }, (_, i) => lq(`r${i + 1}`, "reading"));
+    const listening = Array.from({ length: 40 }, (_, i) => lq(`l${i + 1}`, "listening"));
+    const parts = legacyStartToParts({
+      attemptId: "a",
+      resumed: false,
+      durationMinutes: null,
+      startedAt: new Date().toISOString(),
+      questions: [...reading, ...listening],
+    });
+    const byLabel = new Map(parts.map((p) => [p.label, p.questions.map((q) => q.number)]));
+    expect(byLabel.get("Reading · Passage 1")).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+    // The owner bug: listening must NOT start at 41 (or 71/81 in longer tests).
+    expect(byLabel.get("Listening · Part 1")).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+    expect(parts.flatMap((p) => p.questions.map((q) => q.id))).toEqual([
+      ...reading.map((q) => q.id),
+      ...listening.map((q) => q.id),
+    ]);
+  });
+  it("continues numbering across parts within one section, with per-skill labels", () => {
+    const parts = legacyStartToParts({
+      attemptId: "a",
+      resumed: false,
+      durationMinutes: null,
+      startedAt: new Date().toISOString(),
+      questions: [
+        lq("a", "reading"),
+        lq("b", "reading"),
+        lq("c", "reading", { audioUrl: "/audio/passage2.mp3" }),
+        lq("d", "listening", { audioUrl: "/audio/l1.mp3" }),
+        lq("e", "listening", { audioUrl: "/audio/l2.mp3" }),
+      ],
+    });
+    expect(parts.map((p) => p.label)).toEqual([
+      "Reading · Passage 1",
+      "Reading · Passage 2",
+      "Listening · Part 1",
+      "Listening · Part 2",
+    ]);
+    expect(parts.map((p) => p.questions.map((q) => q.number))).toEqual([[1, 2], [3], [1], [2]]);
+  });
+  it("resets at every section change (consecutive-run semantics)", () => {
+    const parts = legacyStartToParts({
+      attemptId: "a",
+      resumed: false,
+      durationMinutes: null,
+      startedAt: new Date().toISOString(),
+      questions: [lq("r1", "reading"), lq("l1", "listening"), lq("r2", "reading")],
+    });
+    expect(parts.map((p) => p.questions.map((q) => q.number))).toEqual([[1], [1], [1]]);
+    expect(parts.map((p) => p.label)).toEqual([
+      "Reading · Passage 1",
+      "Listening · Part 1",
+      "Reading · Passage 2",
+    ]);
   });
 });
 
@@ -243,5 +302,14 @@ describe("orphanGaps", () => {
     const html = '<p>A <span data-gap="1"></span> B <span data-gap="9"></span></p>';
     expect(orphanGaps(html, [1, 2])).toEqual([9]);
     expect(orphanGaps(html, [1, 9])).toEqual([]);
+  });
+  it("treats group-local tokens (1..k) as resolved for a later part (11..)", () => {
+    // Second group authored locally: tokens 1,2 while display numbers are 11,12.
+    // Consistent with GappedContent's ordinal fallback — not orphans.
+    const html = '<p>A <span data-gap="1"></span> B <span data-gap="2"></span></p>';
+    expect(orphanGaps(html, [11, 12])).toEqual([]);
+    // But overflow beyond the part's questions is still an orphan.
+    const overflow = '<p><span data-gap="1"></span><span data-gap="2"></span><span data-gap="3"></span></p>';
+    expect(orphanGaps(overflow, [11, 12])).toEqual([3]);
   });
 });

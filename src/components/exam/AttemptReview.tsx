@@ -80,6 +80,33 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
   }, [attemptId]);
 
   const sections = useMemo(() => [...new Set(items.map((q) => q.section))], [items]);
+
+  /**
+   * Per-section display numbers, keyed by questionId (never by number —
+   * numbers restart per paper). The backend `order` is across the whole
+   * attempt (Reading 1-40, Listening 41-80), which is not IELTS numbering:
+   * each section/skill restarts at 1, parts within it continue. Computed
+   * from the FULL item list so a filtered view keeps stable numbers
+   * (Q7 stays Q7 under the "wrong" filter).
+   */
+  const displayById = useMemo(() => {
+    const counts = new Map<string, number>();
+    const map = new Map<string, number>();
+    for (const q of items) {
+      const n = (counts.get(q.section) ?? 0) + 1;
+      counts.set(q.section, n);
+      map.set(q.questionId, n);
+    }
+    return map;
+  }, [items]);
+
+  /** Total questions per section (for "Reading · Questions 1–40" headings). */
+  const countBySection = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const q of items) counts.set(q.section, (counts.get(q.section) ?? 0) + 1);
+    return counts;
+  }, [items]);
+
   const auto = useMemo(() => items.filter((q) => q.isCorrect != null), [items]);
   const correct = auto.filter((q) => q.isCorrect).length;
   const band = auto.length > 0 ? rawToBand(correct, auto.length) : null;
@@ -91,6 +118,22 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
     if (filter === "manual") return q.isCorrect == null;
     return true;
   });
+
+  /** Visible items grouped under their section, in first-appearance order. */
+  const groupedVisible = (() => {
+    const order: string[] = [];
+    const bySection = new Map<string, AttemptReviewItem[]>();
+    for (const q of visible) {
+      const bucket = bySection.get(q.section);
+      if (bucket) {
+        bucket.push(q);
+      } else {
+        bySection.set(q.section, [q]);
+        order.push(q.section);
+      }
+    }
+    return order.map((s) => ({ section: s, items: bySection.get(s) ?? [] }));
+  })();
 
   if (loading) {
     return (
@@ -165,9 +208,17 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
         )}
       </div>
 
-      {/* Items */}
-      <ol className="mt-3 space-y-2">
-        {visible.map((q) => {
+      {/* Items grouped by section; numbers restart per section (IELTS papers) */}
+      {groupedVisible.map((group) => {
+        const totalInSection = countBySection.get(group.section) ?? group.items.length;
+        const sectionName = group.section.charAt(0).toUpperCase() + group.section.slice(1);
+        return (
+        <div key={group.section} className="mt-4 first:mt-3">
+          <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-fg-subtle">
+            {sectionName} · {totalInSection > 1 ? `Questions 1–${totalInSection}` : "Question 1"}
+          </h3>
+          <ol className="mt-2 space-y-2">
+        {group.items.map((q) => {
           const variant = firstVariant(q.correctAnswer);
           const mine = (q.answer ?? "").trim();
           const open = located === q.questionId;
@@ -178,7 +229,7 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
                 <ItemBadge item={q} />
                 <div className="min-w-0 flex-1">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">
-                    Q{q.order} · {q.section}
+                    Q{displayById.get(q.questionId) ?? q.order} · {q.section}
                   </p>
                   <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-fg-muted">{q.prompt}</p>
                   <div className="mt-2 grid gap-1.5 text-xs sm:grid-cols-2">
@@ -221,7 +272,10 @@ export default function AttemptReview({ attemptId }: { attemptId: string }) {
             </li>
           );
         })}
-      </ol>
+          </ol>
+        </div>
+        );
+      })}
       {visible.length === 0 && (
         <p className="mt-3 text-xs text-fg-subtle">Nothing matches this filter.</p>
       )}
