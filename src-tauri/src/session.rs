@@ -25,6 +25,35 @@ const KEYRING_SERVICE: &str = "uz.proficio.exam";
 const KEYRING_ACCOUNT: &str = "session";
 const SESSION_FILE: &str = "session.json";
 
+/// Exact HTTPS API hosts auth_refresh/auth_logout may talk to (§10.7):
+/// production target + interim live hosts (both accepted in transition),
+/// plus the direct-upload host. Loopback HTTP is dev-only.
+const ALLOWED_API_HOSTS: &[&str] = &[
+    "api.proficio.uz",
+    "apiproficio.trqsh.uz",
+    "direct-api.proficio.uz",
+];
+
+fn base_url_allowed(raw: &str) -> bool {
+    let s = raw.trim();
+    if s.is_empty() || s.chars().any(|c| c.is_control()) {
+        return false;
+    }
+    let parsed: url::Url = match s.parse() {
+        Ok(u) => u,
+        Err(_) => return false,
+    };
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return false;
+    }
+    let host = parsed.host_str().unwrap_or_default().to_ascii_lowercase();
+    match parsed.scheme() {
+        "https" => ALLOWED_API_HOSTS.contains(&host.as_str()),
+        "http" => matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1"),
+        _ => false,
+    }
+}
+
 /// Everything the client needs to resume without asking for a password.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SessionData {
@@ -212,6 +241,9 @@ impl SessionStore {
         base_url: &str,
         expected_access: Option<String>,
     ) -> Result<String, String> {
+        if !base_url_allowed(base_url) {
+            return Err("UNSAFE_URL: refusing to refresh against a non-allowlisted origin".to_string());
+        }
         let _guard = self.refresh_lock.lock().await;
 
         let current = self.snapshot();
@@ -304,6 +336,12 @@ impl SessionStore {
     /// Best-effort server logout: revoke the stored refresh token, then wipe
     /// everything locally no matter what the server says.
     pub async fn logout(&self, base_url: &str) {
+        // §10.7: never send tokens to a non-allowlisted origin; local wipe
+        // still always happens below.
+        if !base_url_allowed(base_url) {
+            self.clear();
+            return;
+        }
         if let Some(rt) = self.snapshot().refresh_token {
             let url = format!("{}/auth/logout", base_url.trim_end_matches('/'));
             if let Ok(client) = reqwest::Client::builder()
@@ -336,10 +374,10 @@ pub async fn auth_refresh(
     base_url: String,
     expected_access: Option<String>,
 ) -> Result<String, String> {
-    // Basic SSRF guard: only http(s) backend URLs.
-    let lower = base_url.trim().to_lowercase();
-    if !(lower.starts_with("https://") || lower.starts_with("http://")) {
-        return Err("UNSAFE_URL: refusing to refresh against a non-http(s) URL".to_string());
+    // SSRF guard (§10.7): only allowlisted API origins (both host sets
+    // during the domain transition) or loopback dev URLs.
+    if !base_url_allowed(&base_url) {
+        return Err("UNSAFE_URL: refusing to refresh against a non-allowlisted origin".to_string());
     }
     store.refresh(&base_url, expected_access).await
 }
@@ -355,6 +393,25 @@ mod tests {
         assert!(!should_reuse_stored(Some("same"), Some("same")));
         assert!(!should_reuse_stored(None, Some("old")));
         assert!(!should_reuse_stored(None, None));
+    }
+
+    #[test]
+    fn base_url_allowlist() {
+        // Production target + interim live hosts.
+        assert!(base_url_allowed("https://api.proficio.uz/v1"));
+        assert!(base_url_allowed("https://apiproficio.trqsh.uz/v1"));
+        assert!(base_url_allowed("https://direct-api.proficio.uz/v1"));
+        // Dev loopback over http.
+        assert!(base_url_allowed("http://localhost:3001/v1"));
+        assert!(base_url_allowed("http://127.0.0.1:3001/v1"));
+        // Everything else is refused.
+        assert!(!base_url_allowed("https://evil.com/v1"));
+        assert!(!base_url_allowed("https://api.proficio.uz.evil.com/v1"));
+        assert!(!base_url_allowed("http://api.proficio.uz/v1"));
+        assert!(!base_url_allowed("https://user:pass@api.proficio.uz/v1"));
+        assert!(!base_url_allowed("javascript:alert(1)"));
+        assert!(!base_url_allowed(""));
+        assert!(!base_url_allowed("not a url"));
     }
 
     #[test]

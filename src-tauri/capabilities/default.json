@@ -21,6 +21,8 @@
       "allow": [
         { "url": "https://proficio.uz/**" },
         { "url": "https://api.proficio.uz/**" },
+        { "url": "https://proficio.trqsh.uz/**" },
+        { "url": "https://apiproficio.trqsh.uz/**" },
         { "url": "https://direct-api.proficio.uz/**" },
         { "url": "https://github.com/proficiouz/pf-tauri/releases/**" },
         { "url": "http://localhost:**" },
