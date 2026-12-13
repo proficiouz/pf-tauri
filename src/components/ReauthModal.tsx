@@ -14,19 +14,29 @@ type Props = {
  */
 export default function ReauthModal({ open, email, onDone }: Props) {
   const [password, setPassword] = useState("");
+  // §10.1: login is username OR email — accounts without an email must be
+  // able to re-authenticate, so the field is editable (prefilled when known).
+  const [identifier, setIdentifier] = useState(email ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!open) return null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!email || !password || busy) return;
+    if (!identifier.trim() || !password || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const session = await login(email, password);
+      const session = await login(identifier, password);
       const role = String(session.user?.role ?? "");
-      if (session.user?.emailVerified === false) {
+      if (session.user?.mustChangePassword) {
+        await clearSession();
+        setError("This account must change its temporary password first — sign out of the exam and change it on the sign-in screen, then sign in again.");
+        setBusy(false);
+        return;
+      }
+      // §10.3: gate only when the backend says verification is required.
+      if (session.user?.emailVerificationRequired && !session.user?.emailVerified) {
         await clearSession();
         setError("Please verify your email in the browser first, then return and sign in again.");
         setBusy(false);
@@ -61,8 +71,14 @@ export default function ReauthModal({ open, email, onDone }: Props) {
           Your answers are safe and queued. Sign in again to keep going — the exam stays exactly where it was.
         </p>
         <label className="mt-3 block text-xs font-semibold">
-          Email
-          <input value={email ?? ""} disabled aria-label="Email address" className="exam-input mt-1" />
+          Login
+          <input
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            aria-label="Login"
+            autoComplete="username"
+            className="exam-input mt-1"
+          />
         </label>
         <label className="mt-2 block text-xs font-semibold">
           Password
