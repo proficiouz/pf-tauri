@@ -254,8 +254,14 @@ export function del<T>(path: string, query?: QueryParams, init?: RequestOptions)
 
 export interface AuthUser {
   id: string;
-  email: string;
+  /** Optional since Phase 3 — null for username-only accounts. */
+  email: string | null;
+  username?: string;
   emailVerified?: boolean;
+  /** True only when the verified-email gate applies to this user (§10.3). */
+  emailVerificationRequired?: boolean;
+  /** Temporary-password accounts must change password before app use (§10.4). */
+  mustChangePassword?: boolean;
   name?: string;
   role?: string;
   [key: string]: unknown;
@@ -268,31 +274,47 @@ export interface AuthSession {
 }
 
 /**
- * Email is the sole login identity (phone auth removed).
+ * Username (or email) is the login identity since Phase 3 (§10.1).
  * Normalizes like the web form: trim + lowercase — the backend lookup is
- * case-insensitive, this just keeps the stored profile canonical.
+ * case-insensitive for both username and email.
  */
-export function normalizeEmail(raw: string): string {
+export function normalizeIdentifier(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
-export async function login(email: string, password: string): Promise<AuthSession> {
-  const normalizedEmail = normalizeEmail(email);
-  const raw = await post<unknown>("/auth/login", { email: normalizedEmail, password }, { token: null });
+/** @deprecated alias kept for older imports; prefer normalizeIdentifier. */
+export const normalizeEmail = normalizeIdentifier;
+
+/** Persist a session (tokens + profile) into the store. Used by login()
+ *  and by the inline must-change-password flow after the change succeeds. */
+export async function persistAuthSession(session: AuthSession): Promise<void> {
+  if (!session?.accessToken) return;
+  await useSessionStore.getState().setSession({
+    accessToken: session.accessToken,
+    refreshToken: session.refreshToken ?? null,
+    profile: session.user?.id
+      ? {
+          id: session.user.id,
+          name: typeof session.user.name === "string" ? session.user.name : null,
+          email: typeof session.user.email === "string" ? session.user.email : null,
+          role: typeof session.user.role === "string" ? session.user.role : undefined,
+        }
+      : null,
+  });
+}
+
+export async function login(identifier: string, password: string): Promise<AuthSession> {
+  const normalized = normalizeIdentifier(identifier);
+  // §10.1: send {identifier, password} — the backend routes @ to email
+  // lookup and everything else to username. (Old {email} alias remains
+  // accepted server-side for installed builds, §10.2.)
+  const raw = await post<unknown>("/auth/login", { identifier: normalized, password }, { token: null });
   const session = parseOrThrow("login", AuthSessionSchema, raw) as AuthSession;
-  if (session?.accessToken) {
-    await useSessionStore.getState().setSession({
-      accessToken: session.accessToken,
-      refreshToken: session.refreshToken ?? null,
-      profile: session.user?.id
-        ? {
-            id: session.user.id,
-            name: typeof session.user.name === "string" ? session.user.name : null,
-            email: typeof session.user.email === "string" ? session.user.email : null,
-            role: typeof session.user.role === "string" ? session.user.role : undefined,
-          }
-        : null,
-    });
+  // §10.4: a must-change-password session must NOT be persisted yet — the
+  // caller shows the inline change form first (persisting here would flip
+  // the app straight to the dashboard and the form would never render).
+  if (session?.accessToken && !session.user?.mustChangePassword) {
+    await persistAuthSession(session);
   }
   return session;
 }

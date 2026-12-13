@@ -7,7 +7,9 @@
 //!
 //! It enforces its OWN strict allowlist, so it can never become an open
 //! redirect:
-//! - `https://proficio.uz/*`, `https://api.proficio.uz/*` (production)
+//! - `https://proficio.uz/*`, `https://api.proficio.uz/*` (production target)
+//! - `https://proficio.trqsh.uz/*`, `https://apiproficio.trqsh.uz/*` (interim
+//!   live hosts until CUTOVER — both sets accepted during transition)
 //! - `http://localhost:*` / `http://127.0.0.1:*` / `http://[::1]*` (local dev)
 //! Anything else — including `javascript:`, `data:`, `file:`, userinfo URLs
 //! (`https://user:pass@host`), or unparseable input — is rejected BEFORE
@@ -16,7 +18,12 @@
 use tauri_plugin_opener::OpenerExt;
 
 /// Exact HTTPS hosts the desktop login flow may open. No subdomains.
-const ALLOWED_HTTPS_HOSTS: &[&str] = &["proficio.uz", "api.proficio.uz"];
+const ALLOWED_HTTPS_HOSTS: &[&str] = &[
+    "proficio.uz",
+    "api.proficio.uz",
+    "proficio.trqsh.uz",
+    "apiproficio.trqsh.uz",
+];
 
 /// Loopback hosts allowed over cleartext HTTP (dev only).
 fn is_loopback(host: &str) -> bool {
@@ -83,6 +90,11 @@ mod tests {
             "https://proficio.uz/oauth/desktop?device=abc&state=def&code_challenge=ghi&code_challenge_method=S256&redirect=proficio-exam%3A%2F%2Fauth%2Fcallback"
         ));
         assert!(url_allowed("https://api.proficio.uz/v1/auth/me"));
+        // Interim live hosts (pre-CUTOVER) are accepted during transition.
+        assert!(url_allowed(
+            "https://proficio.trqsh.uz/oauth/desktop?device=abc&state=def"
+        ));
+        assert!(url_allowed("https://apiproficio.trqsh.uz/v1/auth/me"));
     }
 
     #[test]
@@ -95,6 +107,8 @@ mod tests {
     fn rejects_everything_else() {
         // Wrong hosts / schemes.
         assert!(!url_allowed("https://evil.com/oauth/desktop"));
+        assert!(!url_allowed("https://proficio.trqsh.uz.evil.com/"));
+        assert!(!url_allowed("http://proficio.trqsh.uz/")); // interim prod must be https too
         assert!(!url_allowed("https://proficio.uz.evil.com/"));
         assert!(!url_allowed("https://eviproficio.uz/"));
         assert!(!url_allowed("http://proficio.uz/")); // prod must be https

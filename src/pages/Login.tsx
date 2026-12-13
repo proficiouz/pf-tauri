@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { API_BASE_URL, clearSession, isApiMisconfigured, login, normalizeEmail } from "@/lib/api";
+import {
+  API_BASE_URL,
+  clearSession,
+  isApiMisconfigured,
+  login,
+  normalizeIdentifier,
+  patch,
+  persistAuthSession,
+  type AuthSession,
+} from "@/lib/api";
 import {
   buildAuthorizeUrl,
   clearBrowserLoginState,
@@ -19,14 +28,18 @@ type Props = {
   onLogin: (student: { id: string; name: string | null; email: string | null }) => void;
 };
 
-type Busy = "idle" | "browser" | "password" | "exchange";
+type Busy = "idle" | "browser" | "password" | "exchange" | "changePassword";
 
 const LEGAL_CONSENT_KEY = "proficio.legalConsent";
 const LEGAL_VERSION = "v1";
 
 export default function Login({ onLogin }: Props) {
-  // Email is the sole login identity (phone auth removed).
-  const [email, setEmail] = useState("");
+  // Username (or email) is the login identity since Phase 3 (§10.1).
+  const [identifier, setIdentifier] = useState("");
+  // §10.4: inline forced password change (temporary-password accounts).
+  const [mustChange, setMustChange] = useState<{ session: AuthSession; currentPassword: string } | null>(null);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<Busy>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -96,42 +109,103 @@ export default function Login({ onLogin }: Props) {
     setBusy("exchange");
     setError(null);
     try {
-      const session = await exchangeCode(p.code, s.verifier, s.deviceId);
+      const exchanged = await exchangeCode(p.code, s.verifier, s.deviceId);
       await clearBrowserLoginState();
-      // Fail-closed role gate: missing role must NOT pass.
-      const role = String((session.user as { role?: unknown } | undefined)?.role ?? "");
-      if (role !== "student") {
-        await clearSession();
-        setError("This app is for students only.");
-        setBusy("idle");
-        return;
-      }
-      const id = (session.user?.id as string | undefined) ?? null;
-      if (!id) {
-        await clearSession();
-        setError("Sign-in failed. Please try again.");
-        setBusy("idle");
-        return;
-      }
-      const name =
-        typeof (session.user as unknown as { name?: unknown })?.name === "string"
-          ? ((session.user as unknown as { name: string }).name as string)
-          : null;
-      const userEmail =
-        typeof (session.user as unknown as { email?: unknown })?.email === "string"
-          ? ((session.user as unknown as { email: string }).email as string)
-          : null;
-      // Verified-email gate: an unverified account gets 403 on app routes —
-      // fail closed here with a clear message instead of a broken dashboard loop.
-      if ((session.user as unknown as { emailVerified?: unknown })?.emailVerified === false) {
-        await clearSession();
-        setError("Please verify your email in the browser first, then sign in again.");
-        setBusy("idle");
-        return;
-      }
-      onLoginRef.current({ id, name, email: userEmail });
+      const session = exchanged as unknown as AuthSession;
+      if (!(await acceptSession(session, ""))) return;
+      onLoginRef.current({
+        id: session.user.id,
+        name: session.user.name ?? null,
+        email: session.user.email ?? null,
+      });
     } catch (e) {
       setError(friendlyExchangeError(e));
+      setBusy("idle");
+    }
+  }
+
+  /**
+   * Shared post-login gates (§10.3/§10.4) for manual + OAuth paths.
+   * Returns true when the session may proceed to onLogin. Role/id are
+   * fail-closed; must-change-password shows the inline form (session NOT
+   * persisted); the verified-email gate only applies when the backend
+   * says emailVerificationRequired (users without email are never gated).
+   */
+  async function acceptSession(session: AuthSession, currentPassword: string): Promise<boolean> {
+    const role = String(session.user?.role ?? "");
+    if (role !== "student") {
+      await clearSession();
+      setError("This app is for students only.");
+      setBusy("idle");
+      return false;
+    }
+    if (!session.user?.id) {
+      await clearSession();
+      setError("Sign-in failed. Please try again.");
+      setBusy("idle");
+      return false;
+    }
+    if (session.user.mustChangePassword) {
+      await clearSession().catch(() => undefined);
+      setMustChange({ session, currentPassword });
+      setBusy("idle");
+      return false;
+    }
+    if (session.user.emailVerificationRequired && !session.user.emailVerified) {
+      await clearSession();
+      setError("Please verify your email in the browser first, then sign in again.");
+      setBusy("idle");
+      return false;
+    }
+    return true;
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!mustChange) return;
+    const currentPassword = mustChange.currentPassword;
+    if (!currentPassword) {
+      setError("Enter your current (temporary) password.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      setError("New password must be at least 8 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError("New passwords do not match.");
+      return;
+    }
+    setBusy("changePassword");
+    setError(null);
+    try {
+      await patch(
+        "/auth/me/password",
+        { currentPassword, newPassword },
+        { token: mustChange.session.accessToken },
+      );
+      const session = mustChange.session;
+      setMustChange(null);
+      setNewPassword("");
+      setConfirmPassword("");
+      // Re-check the verified-email gate now that the password is changed.
+      if (session.user.emailVerificationRequired && !session.user.emailVerified) {
+        await clearSession().catch(() => undefined);
+        setError("Password changed. Please verify your email in the browser, then sign in again.");
+        setBusy("idle");
+        return;
+      }
+      await persistAuthSession(session);
+      onLogin({ id: session.user.id, name: session.user.name ?? null, email: session.user.email ?? null });
+    } catch (err) {
+      const apiErr = err as { code?: string; message?: string } | null;
+      setError(
+        typeof apiErr?.message === "string" && apiErr.message
+          ? apiErr.code
+            ? `${apiErr.message} (${apiErr.code})`
+            : apiErr.message
+          : "Password change failed. Please try again.",
+      );
       setBusy("idle");
     }
   }
@@ -241,37 +315,17 @@ export default function Login({ onLogin }: Props) {
       setError("Please tick the box to agree to the Terms of Service and Privacy Policy.");
       return;
     }
-    // Same normalization as the web form: trim + lowercase.
-    const normalizedEmail = normalizeEmail(email);
-    if (!normalizedEmail.includes("@") || !password) {
-      setError("Enter your email and password.");
+    // §10.1: login is username OR email — no "@" gate. Trim + lowercase only.
+    const normalizedIdentifier = normalizeIdentifier(identifier);
+    if (!normalizedIdentifier || !password) {
+      setError("Enter your login and password.");
       return;
     }
     setBusy("password");
     setError(null);
     try {
-      const session = await login(normalizedEmail, password);
-      // Fail-closed: missing/unknown role must NOT default to student.
-      const role = String(session.user?.role ?? "");
-      if (role !== "student") {
-        await clearSession();
-        setError("This app is for students only.");
-        setBusy("idle");
-        return;
-      }
-      if (!session.user?.id) {
-        await clearSession();
-        setError("Sign-in failed. Please try again.");
-        setBusy("idle");
-        return;
-      }
-      // Verified-email gate (see callback path): fail closed with guidance.
-      if (session.user.emailVerified === false) {
-        await clearSession();
-        setError("Please verify your email in the browser first, then sign in again.");
-        setBusy("idle");
-        return;
-      }
+      const session = await login(normalizedIdentifier, password);
+      if (!(await acceptSession(session, password))) return;
       onLogin({ id: session.user.id, name: session.user.name ?? null, email: session.user.email ?? null });
     } catch (err) {
       const apiErr = err as { code?: string; message?: string; status?: number } | null;
@@ -286,7 +340,7 @@ export default function Login({ onLogin }: Props) {
       // On a credentials rejection show the exact address that was tried, so a
       // typo is visible instead of a mystery 401.
       const msg =
-        apiErr?.status === 401 ? `${base} — tried «${normalizedEmail}».` : base;
+        apiErr?.status === 401 ? `${base} — tried «${normalizedIdentifier}».` : base;
       setError(msg);
       setBusy("idle");
     }
@@ -311,7 +365,68 @@ export default function Login({ onLogin }: Props) {
       <div className="card card-ink bg-surface p-7 shadow-[7px_7px_0_#0a1030] sm:p-10">
         <img src="/brand/proficio-mark-blue.svg" alt="Proficio" className="h-10 w-10 shrink-0" draggable={false} />
 
-        {mode === "oauth" ? (
+        {mustChange ? (
+          <div key="change-password" className="animate-view">
+            <h2 className="mt-8 text-2xl font-bold tracking-tight text-fg">Change your password</h2>
+            <p className="mt-1.5 text-sm text-fg-muted">
+              You signed in with a temporary password from your centre. Set a new password to continue.
+            </p>
+            <form onSubmit={handleChangePassword} className="mt-6 space-y-3">
+              <div>
+                <label htmlFor="change-current" className="sr-only">Current password</label>
+                <input
+                  id="change-current"
+                  type="password"
+                  value={mustChange.currentPassword}
+                  onChange={(e) => setMustChange({ ...mustChange, currentPassword: e.target.value })}
+                  placeholder="Current (temporary) password"
+                  autoComplete="current-password"
+                  aria-label="Current password"
+                  disabled={busy === "changePassword"}
+                  className="field h-[52px] w-full px-4 text-[15px] disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label htmlFor="change-new" className="sr-only">New password</label>
+                <input
+                  id="change-new"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="New password (min. 8 characters)"
+                  autoComplete="new-password"
+                  aria-label="New password"
+                  disabled={busy === "changePassword"}
+                  className="field h-[52px] w-full px-4 text-[15px] disabled:opacity-60"
+                />
+              </div>
+              <div>
+                <label htmlFor="change-confirm" className="sr-only">Confirm new password</label>
+                <input
+                  id="change-confirm"
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirm new password"
+                  autoComplete="new-password"
+                  aria-label="Confirm new password"
+                  disabled={busy === "changePassword"}
+                  className="field h-[52px] w-full px-4 text-[15px] disabled:opacity-60"
+                />
+              </div>
+              {error && <InlineError message={error} />}
+              <div className="pt-1">
+                <button
+                  type="submit"
+                  disabled={busy === "changePassword"}
+                  className="btn-brand flex h-[52px] w-full items-center justify-center gap-2 px-4 text-[15px] font-semibold disabled:opacity-60"
+                >
+                  {busy === "changePassword" ? "Changing…" : "Change password & continue"}
+                </button>
+              </div>
+            </form>
+          </div>
+        ) : mode === "oauth" ? (
           <div key="oauth" className="animate-view">
             <h2 className="mt-8 text-3xl font-extrabold leading-[1.1] tracking-[-0.04em] text-fg sm:text-4xl">
               Log in <span className="text-brand">to&nbsp;continue</span>
@@ -410,7 +525,7 @@ export default function Login({ onLogin }: Props) {
 
             <form onSubmit={handlePassword} className="mt-6 space-y-3">
               <div className="relative">
-                <label htmlFor="login-email" className="sr-only">Email address</label>
+                <label htmlFor="login-identifier" className="sr-only">Login</label>
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-fg-subtle">
                   <Icon>
                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
@@ -418,13 +533,12 @@ export default function Login({ onLogin }: Props) {
                   </Icon>
                 </span>
                 <input
-                  id="login-email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  inputMode="email"
-                  autoComplete="email"
-                  aria-label="Email address"
+                  id="login-identifier"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  placeholder="Login or email"
+                  autoComplete="username"
+                  aria-label="Login"
                   disabled={pwBusy}
                   className="field h-[52px] w-full pl-10 pr-4 text-[15px] disabled:opacity-60"
                 />

@@ -38,12 +38,16 @@ export function parseOrThrow<T>(scope: string, schema: z.ZodType<T>, data: unkno
 const nullableString = z.string().nullable();
 const nullableNumber = z.number().nullable();
 
-/** POST /auth/login + /auth/desktop/exchange user — email is the identity (backend toPublicUser). */
+/** POST /auth/login + /auth/desktop/exchange user — username is the identity,
+ *  email optional (Phase 3/§10: null for username-only accounts). */
 export const AuthUserSchema = z.object({
   id: z.string(),
   name: z.string().optional(),
-  email: z.string(),
+  username: z.string().optional(),
+  email: z.string().nullable(),
   emailVerified: z.boolean().optional(),
+  emailVerificationRequired: z.boolean().optional(),
+  mustChangePassword: z.boolean().optional(),
   role: z.string().optional(),
 });
 

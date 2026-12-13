@@ -81,6 +81,10 @@ jobs:
             echo "::error::VITE_API_URL repo variable is missing. Set it to the production backend (https://…/v1) before releasing."
             exit 1
           fi
+          if [ -z "${{ vars.VITE_WEB_URL }}" ]; then
+            echo "::error::VITE_WEB_URL repo variable is missing. Set it to the production web origin (https://…) before releasing."
+            exit 1
+          fi
 
       - name: Build + Release
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
